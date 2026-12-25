@@ -100,6 +100,11 @@ noscript {
   justify-self: start;
 }
 
+/* Démonté, sa tête monte en haut, et les étiquettes à gauche : l'aide se range à droite */
+[data-mode='3d'][data-demonte='true'] #consigne {
+  justify-self: end;
+}
+
 #sous-titres {
   grid-area: sous-titres;
   justify-self: center;
@@ -677,9 +682,10 @@ dialog button {
     font-size: 1.375rem;
   }
 
-  /* Démonté, sa tête monte en haut à gauche : l'aide passe au-dessus du cartouche */
+  /* Ici, elle passe au-dessus du cartouche */
   [data-mode='3d'][data-demonte='true'] #consigne {
     grid-column: 2;
+    justify-self: start;
   }
 
   /* Pendant la visite et le jeu, les phrases s'effacent : le rover descend prendre leur place */

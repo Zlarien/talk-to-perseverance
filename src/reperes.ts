@@ -85,14 +85,17 @@ export async function creerReperes(pieces: PieceVivante[], niveau: Niveau) {
         r.largeur = largeur;
       }
     },
-    /** La pièce dont on a touché la plaque. Au doigt, on vise mal : 3 pixels de marge, la moitié de ce qui sépare deux plaques. */
-    toucher(rayon: THREE.Raycaster, camera: THREE.Camera): string | null {
-      const { x, y } = rayon.ray.at(1, vue).project(camera);
-      const touche = reperes.find((r) => {
-        const loin = ((x * innerWidth) / 2 - r.x - r.dx) * r.cote;
-        return r.tout.visible && loin > -3 && loin < r.largeur + 3 && Math.abs((y * innerHeight) / 2 - r.y - r.dy) < PLAQUE / 2 + 3;
+    /** Les pièces dont on a touché la plaque, ou le point : il se voit même quand sa pièce est cachée. 3 pixels de marge, la moitié de ce qui sépare deux plaques. */
+    toucher(rayon: THREE.Raycaster, camera: THREE.Camera) {
+      const { x, y } = rayon.ray.at(1, vue).project(camera).multiplyScalar(0.5);
+      const vus = reperes.filter((r) => r.tout.visible);
+      const plaque = vus.find((r) => {
+        const loin = (x * innerWidth - r.x - r.dx) * r.cote;
+        return loin > -3 && loin < r.largeur + 3 && Math.abs(y * innerHeight - r.y - r.dy) < PLAQUE / 2 + 3;
       });
-      return touche?.piece.id ?? null;
+      const ecart = (r: (typeof reperes)[number]) => Math.hypot(x * innerWidth - r.x, y * innerHeight - r.y);
+      const [point] = vus.filter((r) => ecart(r) < POINT + 3).sort((a, b) => ecart(a) - ecart(b));
+      return { plaque: plaque?.piece.id, point: point?.piece.id };
     },
     /** `ids` : les pièces à nommer. `k` : la part du chemin parcourue à cette image, pour que les plaques glissent. `cache` : la largeur prise à droite par le cartouche, en pixels. */
     suivre(camera: THREE.PerspectiveCamera, ids: string[], k: number, cache: number) {

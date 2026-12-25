@@ -234,7 +234,7 @@ function agir(nom: string, args: Record<string, unknown>, fiche = true) {
   const resultat = actions[nom]?.(args) ?? { erreur: 'Action inconnue.' };
   ficheAuteur = nom === 'presenter_auteur';
   avecFiche = fiche;
-  if (fiche && nom === 'demonter' && args.ouvert && !touchee) consigne('Touche une pièce : il te dit à quoi elle sert.', 8);
+  if (fiche && nom === 'demonter' && args.ouvert && !touchee) consigne(innerWidth < 600 ? 'Touche une pièce.' : 'Touche une pièce : il te dit à quoi elle sert.', 8);
   touchee ||= rover.montree !== null || nom === 'demonter';
   if (nom !== 'regarder_mars') ailleurs = 0;
   rafraichir();
@@ -316,9 +316,9 @@ $('qui').onclick = () => geste('presenter_auteur', {});
 
 /** `marge` : ce qu'on pardonne à un doigt, en pixels. */
 function toucher(rayon: THREE.Raycaster, marge = 28) {
-  const plaque = reperes.toucher(rayon, camera);
+  const { plaque, point } = reperes.toucher(rayon, camera);
   const pixel = 2 / (camera.projectionMatrix.elements[5] * innerHeight); // vu à un mètre
-  const touchees = plaque ? [plaque] : rover.toucher(rayon, marge * pixel);
+  const touchees = plaque ? [plaque] : [...(point ? [point] : []), ...rover.toucher(rayon, marge * pixel)];
   if (parcours.enJeu) return parcours.essayer(touchees);
   const [piece] = touchees;
   if (piece && piece !== rover.montree) geste('montrer_piece', { piece });
