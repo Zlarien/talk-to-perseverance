@@ -1,57 +1,78 @@
-# Parle à Perseverance
+# Talk to Perseverance
 
-Le rover Perseverance de la NASA, posé chez toi en réalité augmentée. Tu lui parles en français, il te répond à voix haute, il se démonte et il t'apporte la pièce que tu demandes.
+<p align="center"><img src="docs/demo.webp" width="90%" alt="The Perseverance rover on Mars shows its drill, turned around with a finger, then comes apart into 17 named pieces."/></p>
 
-| Tu dis | Il fait |
-|---|---|
-| « Démonte-toi » | Ses pièces s'écartent et flottent autour du corps, chacune avec son nom |
-| « Montre-moi ta foreuse » | La tourelle vient devant toi, la foreuse allumée, et il raconte ce qu'elle fait |
-| « Mets-toi à taille réelle » | Il passe de 39 cm à 2,7 m de large |
-| « Combien d'échantillons as-tu ? » | Il répond qu'il ne sait pas, il n'invente pas de chiffre |
+[Français 🇫🇷](./README.fr.md)
 
-La réalité augmentée demande Chrome sur un téléphone Android compatible ARCore. Ailleurs, sur PC ou iPhone, la même page montre le rover en 3D, avec la voix.
+[![tests](https://github.com/Zlarien/talk-to-perseverance/actions/workflows/tests.yml/badge.svg)](https://github.com/Zlarien/talk-to-perseverance/actions/workflows/tests.yml)
+![three.js](https://img.shields.io/badge/three.js-0.188-black)
+![WebXR](https://img.shields.io/badge/AR-WebXR-1b5c92)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**État au 25/12/2026** : la pose au sol et la voix marchent sur un vrai téléphone Android. Le démontage et la vue d’une pièce sont testés sur PC et dans un émulateur WebXR, pas encore sur téléphone.
+> NASA's Perseverance rover in your browser. You talk to it and it answers out loud. It comes apart into 17 named pieces, brings you the one you asked about, and stands in your living room in augmented reality.
 
-## Lancer
+The page and the voice are in French.
 
-Il faut Node (testé avec la version 26) et une [clé Gemini](https://aistudio.google.com/apikey), le palier gratuit suffit.
+| You say | It does |
+| --- | --- |
+| "Démonte-toi." (Take yourself apart) | Its 17 parts drift away from the body, with labels |
+| "Montre-moi ta foreuse." (Show me your drill) | The turret comes to you and the rover explains what the drill does |
+| "Fais-moi écouter ton laser." (Let me hear your laser) | You hear the real recording, made on Mars, and its eye lights up with every shot |
+| "Mets-toi à taille réelle." (Go full size, in AR) | It grows from 39 cm to 2.7 m wide, on your floor |
+| "Combien d'échantillons as-tu ?" (How many samples do you have?) | It says it doesn't have the number. It never makes one up |
 
-```
+## Two ways to talk
+
+- **Recorded answers**, for everyone. You pick a line and the rover replies with a voice recorded once. No key, no server, no request to any other site.
+- **Live voice**, on your own machine. You speak freely: Gemini Live listens, answers and triggers the actions over a single connection. Google asks for a [paid plan](https://aistudio.google.com/docs/terms) before you open it to other people in Europe, so the public page leaves it out.
+
+## Run it
+
+Node 22.18 or later.
+
+```bash
 npm install
-cp .env.example .env    # puis écris ta clé après GEMINI_KEY=
 npm run dev
 ```
 
-| Commande | Rôle |
-|---|---|
-| `npm run check` | Types, rattachement des 65 maillages aux 17 pièces, réalité augmentée avec un faux téléphone, accès à la voix |
-| `npm run voix` | Une vraie conversation de cinq phrases : bonnes actions, aucun nombre inventé. Prend une connexion du palier gratuit |
-| `npm run telephone` | Un lien public temporaire et son QR code, protégé par un code, fermé au bout de deux heures. Recopie le panneau `?diag` du téléphone dans `telephone.log`. Demande `cloudflared` |
+That is enough for the 3D page and the recorded answers. For the live voice, copy `.env.example` to `.env` and write a [Gemini key](https://aistudio.google.com/apikey) after `GEMINI_KEY=`. The free plan gives 20 connections a day.
 
-Ajoute `?diag` à l'adresse pour voir la fluidité, le micro et les actions reçues. Un toucher range le panneau.
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Types, model, recordings, AR logic with a simulated phone, access to the voice. No key needed |
+| `npm run voix` | A real five-line conversation: right actions, no invented number. Uses one connection |
+| `npm run telephone` | A temporary public link with its QR code, locked by a random code, closed after two hours. Needs `cloudflared` |
+| `npm run enregistrer` | Records again the answers whose text changed. Needs `ffmpeg` and a key |
 
-## Comment c'est fait
+Add `?diag` to the address to see frame rate, microphone level and received actions.
 
-- **Une seule connexion pour la voix.** Gemini Live reçoit le micro et renvoie la voix, les sous-titres et les actions demandées. Les boutons déclenchent exactement les mêmes actions.
-- **Des faits lus, pas devinés.** `src/pieces.ts` associe chaque pièce à un fait du site de la NASA et à l'adresse de sa source. Quand le rover montre une pièce, l'action lui renvoie ce fait à raconter.
-- **La clé reste sur le serveur.** `server/jeton.ts` donne au navigateur un jeton à usage unique, valable une minute pour se connecter, limité à ce modèle et à cette consigne. Sans `CODE_ACCES` dans `.env`, il n'en donne qu'à la machine qui le fait tourner.
-- **Le modèle reste en pièces.** La compression ne fusionne rien (11,7 Mo deviennent 2,5 Mo), et le regroupement se fait au chargement. Pour refaire le fichier depuis l'original :
+**On a phone**: AR needs Chrome on an Android phone that supports ARCore. iPhone browsers do not offer AR to web pages, so they show the 3D page.
 
-```
-npx @gltf-transform/cli@4.5.0 optimize 25042_Perseverance.glb public/modeles/rover.glb --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024 --simplify-error 0.0003
-```
+## How it works
 
-## Limites
+- **One set of actions.** The live voice, the suggested lines and the buttons all go through the same few functions in `src/main.ts`.
+- **Facts are read, not guessed.** `src/pieces.ts` ties each part to a fact from NASA's website and to the address it came from. When the rover shows a part, the action hands it that fact to tell. A test fails if a recorded answer contains a number that is not in the list.
+- **It stays where you put it.** The rover follows its ARCore anchor when the phone corrects its map of the room. If the phone loses track, the rover disappears instead of sliding along with the screen, and the page tells you where to look.
+- **The key never leaves the server.** `server/jeton.ts` hands the browser a single-use token, valid for one minute, tied to this model and these instructions. Without an access code, it only answers the machine it runs on.
+- **Small enough for a phone.** `outils/modele.mjs` regroups NASA's model by part: 11.7 MB become 1.8 MB, and 249 shapes to draw become 77. When nothing moves, nothing is redrawn.
+- **The background is a real place.** It is the panorama the rover took of Jezero crater three days after landing, wrapped around the scene by `outils/decor.py`.
 
-- Le palier gratuit de Gemini donne 20 connexions par jour, et Google peut utiliser ces conversations pour améliorer ses produits : ne dis rien de privé au rover.
-- Le rover ne connaît que ce qui est écrit dans `src/pieces.ts`. Il ne suit pas l'actualité de la mission.
-- En réalité augmentée, les meubles et les murs ne cachent pas le rover.
+## What is tested, and what is not
 
-## Crédits
+Checked on December 25, 2026. On a real Android phone: placing the rover and the live voice. On a PC and in a WebXR emulator only: coming apart, showing a part, full size, recorded answers in AR. The page has not been tried on a real iPhone.
 
-- Modèle 3D : NASA/JPL-Caltech, fichier [`25042_Perseverance.glb`](https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/25042_Perseverance.glb).
-- Faits : pages [Rover Components](https://science.nasa.gov/mission/mars-2020-perseverance/rover-components/) et [Science Instruments](https://science.nasa.gov/mission/mars-2020-perseverance/science-instruments/) de la NASA.
-- Police : B612, The B612 Project Authors, licence OFL 1.1.
+- The rover only knows what is written in `src/pieces.ts`. It does not follow mission news.
+- In AR, your furniture and walls do not hide it.
 
-Projet étudiant, sans lien avec la NASA.
+## Credits
+
+- 3D model: NASA/JPL-Caltech, [`25042_Perseverance.glb`](https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/25042_Perseverance.glb).
+- Mars panorama: NASA/JPL-Caltech/MSSS/ASU, [PIA24264](https://science.nasa.gov/photojournal/mastcam-zs-first-360-degree-panorama/).
+- Laser sound: [first acoustic recording of laser shots on Mars](https://www.nasa.gov/sounds-from-beyond/), NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaero. Excerpt, volume raised.
+- Facts: NASA's [Rover Components](https://science.nasa.gov/mission/mars-2020-perseverance/rover-components/) and [Science Instruments](https://science.nasa.gov/mission/mars-2020-perseverance/science-instruments/) pages.
+- Voice: synthetic, made with Gemini.
+- Font: B612, The B612 Project Authors, OFL 1.1.
+
+The code is under the [MIT license](./LICENSE). It does not cover the model, the panorama and the laser sound, which follow [NASA's guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/), nor the recordings and the font.
+
+Student project, not affiliated with NASA. Made by [Mohamed-Zayim Ahamada Soilihi](https://portfolio.buildaitoday.dev), computer science student in Paris, looking for a three-month internship from April 2027.
