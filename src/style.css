@@ -1,0 +1,311 @@
+@import '@fontsource/b612/latin-400.css';
+@import '@fontsource/b612/latin-700.css';
+
+:root {
+  --poussiere: #b5a38f; /* ton moyen : le pont blanc et les roues noires s'en détachent tous les deux */
+  --encre: #1b2328;
+  --plaque: #fbfcfc;
+  --trait: #c9d0d4;
+  --crepuscule: #1b5c92; /* sur Mars, le ciel est bleu autour du soleil couchant */
+  --hors-champ: #ffe14d; /* sous-titres français : une voix hors champ s'écrit en jaune */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--poussiere);
+  color: var(--encre);
+  font: 400 1rem/1.45 B612, system-ui, sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#scene:active {
+  cursor: grabbing;
+}
+
+#interface {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: auto auto 1fr auto auto / minmax(0, 1fr);
+  grid-template-areas: 'titre' 'consigne' '.' 'sous-titres' 'cartouche';
+  gap: 0.75rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+/* Titre */
+
+header {
+  grid-area: titre;
+  max-width: 26rem;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+header p {
+  margin-top: 0.5rem;
+  text-wrap: pretty;
+}
+
+q {
+  quotes: '«\00a0' '\00a0»';
+  white-space: nowrap;
+}
+
+/* Consigne et sous-titres : le texte posé sur l'image a toujours son propre fond */
+
+#consigne,
+#sous-titres span {
+  justify-self: start;
+  padding: 0.3rem 0.6rem;
+  background: rgb(27 35 40 / 0.88);
+  color: #fff;
+}
+
+#consigne {
+  grid-area: consigne;
+}
+
+#quitter {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: 0.75rem;
+  background: rgb(27 35 40 / 0.88);
+  color: #fff;
+  padding-inline: 0.875rem;
+  pointer-events: auto;
+}
+
+[data-mode='ar'] #consigne {
+  margin-right: 6rem; /* la place du bouton Quitter */
+}
+
+#sous-titres {
+  grid-area: sous-titres;
+  display: grid;
+  gap: 0.25rem;
+  max-width: 34rem;
+  padding-right: 0.6rem; /* le fond de chaque ligne déborde d'autant */
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+
+#sous-titres span {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone; /* le fond suit chaque ligne, comme un vrai sous-titre */
+}
+
+#sous-titres .toi span {
+  color: var(--hors-champ);
+}
+
+#consigne:empty,
+#sous-titres span:empty {
+  display: none;
+}
+
+/* Cartouche : le bloc en bas d'un plan, avec la désignation, l'échelle et les commandes */
+
+#cartouche {
+  grid-area: cartouche;
+  background: var(--plaque);
+  border: 1.5px solid var(--encre);
+  pointer-events: auto;
+}
+
+.designation {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  padding: 0.75rem 0.875rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+
+#echelle {
+  font-weight: 700;
+}
+
+#fait,
+#credit {
+  grid-column: 1 / -1;
+}
+
+#fait {
+  text-wrap: pretty;
+}
+
+#credit {
+  font-size: 0.8125rem;
+  color: #4c585f;
+  text-wrap: pretty;
+}
+
+#source {
+  color: var(--crepuscule);
+  text-underline-offset: 0.2em;
+}
+
+.choix {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  border-top: 1px solid var(--trait);
+  font-size: 0.9375rem;
+}
+
+.choix span {
+  padding-left: 0.875rem;
+}
+
+select,
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 3rem;
+  cursor: pointer;
+}
+
+select {
+  min-width: 0;
+  padding: 0 0.875rem;
+  text-align: right;
+  text-align-last: right;
+  font-weight: 700;
+}
+
+.commandes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: 1.5px solid var(--encre);
+}
+
+button {
+  padding: 0.5rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.commandes button {
+  min-height: 3.5rem;
+}
+
+.commandes button + button {
+  border-left: 1.5px solid var(--encre);
+}
+
+button:disabled {
+  color: #6d777d;
+  cursor: progress;
+}
+
+#ar {
+  display: block;
+  width: 100%;
+  min-height: 3.5rem;
+  background: var(--crepuscule);
+  color: #fff;
+}
+
+#micro:not(:disabled) {
+  background: var(--encre);
+  color: #fff;
+}
+
+/* Le micro se remplit avec ta voix : tu vois qu'il t'entend */
+#micro[aria-pressed='true']:not(:disabled) {
+  background: linear-gradient(to top, #2f8fe0 calc(var(--niveau, 0) * 100%), var(--crepuscule) 0);
+}
+
+@media (hover: hover) {
+  .commandes button:not(#micro, :disabled):hover,
+  select:hover {
+    background: #e6eef4;
+  }
+
+  #ar:hover {
+    background: #154a76;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #2f8fe0;
+  outline-offset: -3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#diag {
+  position: absolute;
+  top: 5.5rem;
+  right: 0;
+  margin: 0;
+  padding: 0.4rem;
+  background: rgb(27 35 40 / 0.8);
+  color: #fff;
+  font: 0.6875rem/1.35 B612, sans-serif;
+  pointer-events: auto;
+}
+
+/* En réalité augmentée : seulement ce qui sert, la pièce garde l'écran */
+
+[data-mode='ar'] :is(header, .choix, #credit, #ar),
+[data-mode='ar'][data-piece=''] #fait {
+  display: none;
+}
+
+[data-mode='3d'] :is(#taille, #echelle, #quitter) {
+  display: none;
+}
+
+/* Démonté, les plaques ont besoin de la place de l'introduction */
+[data-demonte='true'] header p {
+  visibility: hidden;
+}
+
+/* Grand écran : le cartouche va en bas à droite, sa place sur un plan */
+
+@media (min-width: 52rem) {
+  #interface {
+    grid-template: auto auto 1fr auto / minmax(0, 1fr) 25rem;
+    grid-template-areas: 'titre .' 'consigne .' '. .' 'sous-titres cartouche';
+    align-items: end;
+    gap: 1rem 2rem;
+    padding: 2rem;
+  }
+}

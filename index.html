@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Parle à Perseverance</title>
+    <meta name="description" content="Le rover Perseverance en 3D et en réalité augmentée. Il te répond, se démonte et te montre ses pièces." />
+    <meta name="theme-color" content="#b5a38f" />
+    <link rel="icon" href="data:," />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Le rover Perseverance en 3D. Fais-le tourner, touche une pièce pour la voir de près."></canvas>
+
+    <div id="interface" data-mode="3d">
+      <header>
+        <h1>Parle à Perseverance</h1>
+        <p id="intro-3d">Essaie <q>démonte-toi</q>, <q>montre-moi ta foreuse</q> ou <q>combien tu pèses ?</q>.</p>
+        <p id="intro-ar" hidden>Pose le rover chez toi, puis dis-lui <q>démonte-toi</q> ou <q>mets-toi à taille réelle</q>.</p>
+      </header>
+
+      <p id="consigne" role="status"></p>
+      <button id="quitter" type="button">Quitter</button>
+
+      <div id="sous-titres">
+        <p class="toi"><span id="texte-toi"></span></p>
+        <p class="rover"><span id="texte-rover"></span></p>
+      </div>
+
+      <section id="cartouche" aria-label="Commandes du rover">
+        <div class="designation">
+          <h2 id="nom">Perseverance</h2>
+          <span id="echelle"></span>
+          <p id="fait"></p>
+          <p id="credit">
+            <a id="source" target="_blank" rel="noreferrer">Lu sur le site de la NASA</a>. Modèle 3D : NASA/JPL-Caltech. Projet étudiant, sans lien avec
+            l’agence.
+          </p>
+        </div>
+        <label class="choix">
+          <span>Voir une pièce</span>
+          <select id="choix"></select>
+        </label>
+        <button id="ar" type="button" hidden>Poser chez moi</button>
+        <div class="commandes">
+          <button id="micro" type="button" disabled>Parler</button>
+          <button id="demonter" type="button" disabled>Démonter</button>
+          <button id="taille" type="button">Taille réelle</button>
+        </div>
+      </section>
+
+      <pre id="diag" hidden></pre>
+    </div>
+  </body>
+</html>
