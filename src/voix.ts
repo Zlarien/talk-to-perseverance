@@ -112,19 +112,20 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
 
   /** Une réponse enregistrée, avec les mêmes sous-titres et le même œil qu'en direct. Sans le son, il reste le texte. */
   async function reciter({ id, question, reponse }: Replique) {
-    const contexte = preparer();
     taire();
     effacer();
     if (question) ecrire('toi', question);
+    ecrire('rover', reponse); // tout de suite : le son peut tarder, ou manquer
     const moi = tour;
-    const tampon = await fetch(`/voix/${id}.mp3`)
-      .then((r) => r.arrayBuffer())
-      .then((octets) => contexte.decodeAudioData(octets))
-      .catch(() => null);
+    const charger = async () => {
+      const contexte = preparer();
+      const octets = await (await fetch(`/voix/${id}.mp3`)).arrayBuffer();
+      return { contexte, tampon: await contexte.decodeAudioData(octets) };
+    };
+    const son = await charger().catch(() => null);
     if (moi !== tour) return;
-    ecrire('rover', reponse);
-    if (tampon) programmer(contexte, tampon);
-    finir(tampon ? 0 : reponse.length * 60);
+    if (son) programmer(son.contexte, son.tampon);
+    finir(son ? 0 : reponse.length * 60);
   }
 
   function recevoir(m: LiveServerMessage) {

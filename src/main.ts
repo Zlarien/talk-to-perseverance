@@ -258,7 +258,7 @@ const TOUCHES: Record<string, () => void> = {
   '-': () => orbite.dollyOut(0.9),
 };
 renderer.domElement.addEventListener('keydown', (e) => {
-  if (!TOUCHES[e.key]) return;
+  if (!TOUCHES[e.key] || e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl et + agrandit toujours la page
   e.preventDefault();
   TOUCHES[e.key]();
 });
@@ -282,8 +282,11 @@ function regarder() {
 // --- Voix ---
 
 // Le code d'accès arrive dans le lien, après le #, puis disparaît de la barre d'adresse.
-const code = new URLSearchParams(location.hash.slice(1)).get('code') ?? sessionStorage.getItem('code') ?? '';
-if (code) sessionStorage.setItem('code', code);
+let code = new URLSearchParams(location.hash.slice(1)).get('code') ?? '';
+try {
+  code ||= sessionStorage.getItem('code') ?? '';
+  if (code) sessionStorage.setItem('code', code);
+} catch {} // stockage interdit par le navigateur : le code ne survit pas à un rechargement
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 /** La conversation en direct : avec un code, ou sur la machine qui fait tourner la page. Pour les autres, les réponses enregistrées. */
@@ -346,6 +349,7 @@ async function poser() {
         interfaceDom.dataset.vise = String(etat === 'cherche' || etat === 'sol');
         if (arrivee || etat === 'fin') rover.arriver(arrivee ? MAQUETTE : 1);
         if (arrivee) {
+          ficheAuteur = false; // lue avant d'entrer, elle ne prend pas l'écran ici
           if (!erreurVoix) consigne(voix.etat === 'fermee' ? 'Choisis une phrase, ou touche une pièce.' : 'Dis « démonte-toi », ou touche une pièce.', 6);
           if (voix.etat === 'fermee') void voix.reciter(ARRIVEE);
           else saluer();
@@ -364,8 +368,8 @@ async function poser() {
     proposer();
     $('quitter').focus();
   } catch (e) {
-    // La demande de micro a pu durer trop longtemps : le navigateur exige alors un nouveau toucher.
-    consigne((e as Error).name === 'NotSupportedError' ? 'Ce téléphone ne gère pas la réalité augmentée.' : 'Touche encore « Poser chez moi » pour entrer.');
+    // Un refus arrive ici sous le nom « NotSupportedError ». Sinon, la demande de micro a duré trop longtemps : le navigateur exige un nouveau toucher.
+    consigne(`${(e as Error).name === 'NotSupportedError' ? 'La réalité augmentée ne s’est pas ouverte. Autorise-la pour ce site, puis touche' : 'Touche'} encore « Poser chez moi ».`);
   }
 }
 

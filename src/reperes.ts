@@ -35,7 +35,7 @@ function creerPlaque(texte: string) {
 }
 
 export async function creerReperes(pieces: PieceVivante[]) {
-  await document.fonts.load('700 42px B612');
+  await document.fonts.load('700 42px B612').catch(() => {}); // polices bloquées : celle du système la remplace
   const groupe = new THREE.Group();
   const matiere = new THREE.MeshBasicMaterial({ color: '#fbfcfc', ...dessus });
   const formeTrait = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);

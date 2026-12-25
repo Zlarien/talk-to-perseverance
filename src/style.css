@@ -159,6 +159,14 @@ noscript {
   scrollbar-width: none;
 }
 
+/* À la souris, la molette ne fait pas glisser une rangée : il faut une barre */
+@media (hover: hover) and (pointer: fine) {
+  #repliques {
+    scrollbar-width: thin;
+    scrollbar-color: #d3c78b var(--bande);
+  }
+}
+
 #repliques button {
   flex: none;
   min-height: 2.75rem;
@@ -273,8 +281,10 @@ button {
 }
 
 select {
+  appearance: none; /* Safari lui met sinon un fond gris arrondi */
   min-width: 0;
-  padding: 0 0.875rem;
+  padding: 0 2.25rem 0 0.875rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%231b2328' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.875rem center / 0.625rem;
   text-align: right;
   text-align-last: right;
   font-weight: 700;
@@ -324,7 +334,7 @@ button {
   #demonter:enabled:hover,
   #taille:enabled:hover,
   select:enabled:hover {
-    background: #e6eef4;
+    background-color: #e6eef4;
   }
 
   #ar:enabled:hover {
@@ -436,7 +446,7 @@ dialog button {
 
 /* Petit écran : la fiche du rover se réduit à son nom, et le titre s'efface dès qu'il y a autre chose à voir */
 @media (max-width: 51.99rem), (max-height: 31rem) {
-  [data-fiche=''] #fait,
+  [data-fiche=''] :is(#fait, #credit),
   #interface:not([data-fiche='']) header {
     display: none;
   }
