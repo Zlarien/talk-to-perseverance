@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite';
 import { routeJeton } from './server/jeton.ts';
 
+// L'adresse publique, pour les balises d'aperçu de index.html. Vercel la donne ; ailleurs, VITE_SITE=https://... npm run build
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+process.env.VITE_SITE ??= vercel ? `https://${vercel}` : 'http://localhost:4173';
+
 export default defineConfig({
   plugins: [
     {

@@ -1,71 +1,162 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { arDisponible, entrerEnAR } from './ar.ts';
+import { creerDecor, creerReflets } from './decor.ts';
 import { ACCUEIL } from './personnage.ts';
 import { PIECES, ROVER } from './pieces.ts';
+import { ARRIVEE, REPLIQUES, type Replique } from './repliques.ts';
 import { creerReperes } from './reperes.ts';
-import { chargerRover, MAQUETTE } from './rover.ts';
+import { calme, chargerRover, MAQUETTE, souffler } from './rover.ts';
 import './style.css';
 import { creerVoix } from './voix.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const interfaceDom = $('interface');
-const consigne = (texte: string) => void ($('consigne').textContent = texte);
 /** « 27 mm », « combien ? » : à la française, ces espaces ne se coupent pas en fin de ligne. */
 const insecable = (texte: string) => texte.replace(/(?<=[\d«]) | (?=[»:;?!])/g, '\u00a0');
 
+let effacement: ReturnType<typeof setTimeout>;
+/** Un mot d'aide ou d'erreur. `duree` : en secondes, pour une aide qui laisse ensuite la place. */
+function consigne(texte: string, duree = 0) {
+  clearTimeout(effacement);
+  $('consigne').textContent = insecable(texte);
+  if (duree) effacement = setTimeout(consigne, duree * 1000, '');
+}
+
+// --- Phrases à choisir ---
+
+const dites = new Set<Replique>();
+const phrases = REPLIQUES.map((replique) => {
+  const bouton = document.createElement('button');
+  bouton.type = 'button';
+  bouton.disabled = true;
+  bouton.textContent = insecable(replique.question);
+  bouton.onclick = () => {
+    dites.add(replique);
+    const improvise = voix.etat === 'ouverte' && !replique.son; // en direct, c'est lui qui répond et qui agit ; un vrai son ne s'improvise pas
+    if (improvise) voix.dire(replique.question, true);
+    else void voix.reciter(replique);
+    if (replique.action && (!improvise || replique.id === 'auteur')) agir(...replique.action);
+    proposer();
+  };
+  return { replique, bouton };
+});
+$('repliques').append(...phrases.map((p) => p.bouton));
+
+/** Met en avant la première phrase que tu n'as pas encore dite. */
+function proposer() {
+  const possibles = phrases.filter(({ replique: r }) => !r.lieu || r.lieu === interfaceDom.dataset.mode);
+  const suivante = possibles.find((p) => !dites.has(p.replique));
+  for (const p of phrases) {
+    p.bouton.hidden = !possibles.includes(p);
+    p.bouton.className = p === suivante ? 'suivante' : dites.has(p.replique) ? 'dite' : '';
+  }
+  if (dites.size) suivante?.bouton.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calme ? 'auto' : 'smooth' });
+}
+proposer();
+
 // --- Scène ---
 
-const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('scene'), alpha: true, antialias: true });
+function ouvrirRendu() {
+  try {
+    return new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('scene'), alpha: true, antialias: true });
+  } catch (e) {
+    consigne('Ton navigateur n’affiche pas la 3D. Essaie avec Chrome, Edge ou Firefox, à jour.');
+    throw e;
+  }
+}
+
+const renderer = ouvrirRendu();
 renderer.xr.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping; // garde le blanc du rover blanc
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.75;
-const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 60);
+scene.environment = creerReflets();
+scene.environmentIntensity = 1.2;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 250);
 const orbite = new OrbitControls(camera, renderer.domElement);
 orbite.enableDamping = true;
 orbite.enablePan = false;
 orbite.maxPolarAngle = 1.55;
 
-consigne('Chargement du rover');
-const rover = await chargerRover((ratio) => consigne(`Chargement du rover, ${Math.round(ratio * 100)} %`)).catch((e) => {
-  consigne('Le rover n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.');
-  throw e;
-});
-scene.add(rover.objet);
-const reperes = await creerReperes(rover.pieces);
-scene.add(reperes.groupe);
+/** Entier, puis démonté : la hauteur à viser, et la place qu'il prend à l'écran autour de ce point, en mètres. */
+const ENTIER = { vise: 1.15, dessus: 1.2, dessous: 1.7, cote: 2.2 };
+const DEMONTE = { vise: 1.85, dessus: 2.8, dessous: 3, cote: 3.1 };
+let cadre = ENTIER;
+let distance = 0; // du rover à l'œil, avant que tu ne zoomes
+let decalage = 0; // de combien l'image monte, en pixels
 
-/** La distance qui fait tenir à l'écran une demi-hauteur et une demi-largeur, en mètres. */
-const distancePour = (hauteur: number, largeur: number) => Math.max(hauteur, largeur / camera.aspect) / Math.tan(THREE.MathUtils.degToRad(16));
+/** Ce que l'interface laisse libre, en pixels : du titre aux phrases, ou au sous-titre quand il parle. `droite` : la place du cartouche, s'il est sur le côté. */
+const libre = { haut: 0, phrases: 0, bas: 0, droite: 0 };
+function mesurer() {
+  const { left } = $('cartouche').getBoundingClientRect();
+  libre.haut = Math.max(12, document.querySelector('header')!.getBoundingClientRect().bottom); // une marge quand le titre s'efface
+  libre.phrases = $('repliques').getBoundingClientRect().top;
+  libre.bas = $('sous-titres').getBoundingClientRect().top;
+  libre.droite = left > innerWidth / 3 ? innerWidth - left : 0;
+}
+const vigie = new ResizeObserver(mesurer);
+for (const id of ['sous-titres', 'repliques', 'cartouche']) vigie.observe($(id));
 
-/** Recule assez pour voir tout le rover, dans la partie de l'écran que le cartouche laisse libre. */
+/** Le zoom et la hauteur d'image qui font tenir le rover, ou la pièce montrée, dans cette place. */
+function viser(piece: boolean) {
+  const { innerWidth: l, innerHeight: h } = window;
+  const place = Math.max(libre.phrases - libre.haut, h / 4); // un texte très agrandi peut tout prendre : le rover garde un quart de l'écran
+  const metre = Math.min(place / (cadre.dessus + cadre.dessous), l / (2 * cadre.cote)); // en pixels
+  const dessus = piece ? 0.22 * Math.min(l, h) : cadre.dessus * metre; // une pièce garde la même taille sur tous les écrans
+  const dessous = piece ? dessus : cadre.dessous * metre;
+  const axe = Math.max(libre.haut + dessus, (libre.haut + libre.bas + dessus - dessous) / 2); // jamais le haut sous le titre ou hors de l'écran
+  return { recul: h / 2 / metre / Math.tan(THREE.MathUtils.degToRad(16)), monte: h / 2 - axe };
+}
+
+/** Règle l'image sur la fenêtre. `replacer` : remet aussi le rover de face, en entier. */
 function cadrer(replacer = false) {
   if (renderer.xr.isPresenting) return;
   const { innerWidth: l, innerHeight: h } = window;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(l, h, false);
-  camera.fov = 32;
-  camera.aspect = l / h;
-  const etroit = l < 832;
-  camera.setViewOffset(l, h, etroit ? 0 : l * 0.1, etroit ? h * 0.14 : 0, l, h);
-  if (!replacer) return;
-  const distance = distancePour(2.15, 2.2);
-  orbite.target.set(0, 1.15, 0);
-  camera.position.set(-0.62, 0.34, 0.8).normalize().multiplyScalar(distance).add(orbite.target);
-  orbite.minDistance = 2.5;
-  orbite.maxDistance = distance * 1.8;
-  orbite.update();
+  mesurer();
+  if (replacer) {
+    cadre = ENTIER;
+    camera.fov = 32;
+    camera.zoom = 1;
+    ({ recul: distance, monte: decalage } = viser(false));
+    orbite.target.set(0, cadre.vise, 0);
+    camera.position.set(-0.62, 0.09, 0.8).normalize().multiplyScalar(distance).add(orbite.target);
+    orbite.minDistance = 2.5;
+    orbite.maxDistance = distance * 1.8;
+    orbite.update();
+  }
+  decaler();
+  renderer.render(scene, camera);
 }
+/** Cartouche à droite, le rover se range à gauche, sans lui céder toute la place : il peut passer derrière. */
+const decaler = () => camera.setViewOffset(innerWidth, innerHeight, 0.34 * libre.droite, decalage, innerWidth, innerHeight);
 cadrer(true);
 addEventListener('resize', () => cadrer());
 
-// --- Actions : les mêmes pour la voix et pour les boutons ---
+consigne('Chargement du rover');
+const [decor, rover] = await Promise.all([
+  creerDecor().then((mars) => {
+    scene.add(mars);
+    renderer.render(scene, camera); // Mars d'abord : le rover s'assemble dessus
+    return mars;
+  }),
+  chargerRover((ratio) => consigne(`Chargement du rover${ratio ? `, ${Math.round(ratio * 100)} %` : ''}`)),
+]).catch((e) => {
+  consigne('Le rover n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.');
+  throw e;
+});
+
+await souffler();
+scene.add(rover.objet);
+const reperes = await creerReperes(rover.pieces);
+scene.add(reperes.groupe);
+
+// --- Actions : les mêmes pour la voix, les phrases et les boutons ---
 
 const enAR = () => interfaceDom.dataset.mode === 'ar';
+let ficheAuteur = false;
 
 const actions: Record<string, (args: Record<string, unknown>) => Record<string, unknown>> = {
   demonter({ ouvert }) {
@@ -75,7 +166,7 @@ const actions: Record<string, (args: Record<string, unknown>) => Record<string, 
   montrer_piece({ piece }) {
     const trouvee = PIECES.find((p) => p.id === piece);
     if (!trouvee) return { erreur: 'Cette pièce n’existe pas.', pieces: PIECES.map((p) => p.id) };
-    rover.montrer(trouvee.id, camera);
+    rover.montrer(trouvee.id, camera, enAR() ? ENTIER.vise : cadre.vise);
     return { piece: trouvee.nom, fait: trouvee.fait };
   },
   changer_taille({ taille }) {
@@ -83,51 +174,110 @@ const actions: Record<string, (args: Record<string, unknown>) => Record<string, 
     rover.dimensionner(taille === 'reelle' ? 1 : MAQUETTE, camera);
     return { etat: taille === 'reelle' ? 'taille réelle, 2,7 m de large' : 'maquette, 39 cm de large' };
   },
+  regarder_mars() {
+    rover.demonter(false);
+    ailleurs = performance.now() + 5500;
+    return { etat: 'tourné vers l’horizon' };
+  },
+  presenter_auteur() {
+    rover.demonter(false);
+    return { etat: 'la fiche de l’auteur est affichée' };
+  },
 };
 
 function agir(nom: string, args: Record<string, unknown>) {
   const resultat = actions[nom]?.(args) ?? { erreur: 'Action inconnue.' };
+  ficheAuteur = nom === 'presenter_auteur';
+  if (nom !== 'regarder_mars') ailleurs = 0;
   rafraichir();
   return resultat;
 }
 
-function rafraichir() {
-  const piece = PIECES.find((p) => p.id === rover.montree) ?? ROVER;
-  interfaceDom.dataset.piece = rover.montree ?? '';
-  interfaceDom.dataset.demonte = String(rover.demonte);
-  $('nom').textContent = piece.nom;
-  $('fait').textContent = insecable(piece.fait);
-  $<HTMLAnchorElement>('source').href = piece.source;
-  $<HTMLSelectElement>('choix').value = rover.montree ?? '';
-  $('demonter').textContent = rover.montree ? 'Ranger la pièce' : rover.demonte ? 'Remonter' : 'Démonter';
-  $('taille').textContent = rover.echelle === 1 ? 'Maquette' : 'Taille réelle';
-  $('echelle').textContent = rover.echelle === 1 ? 'Échelle 1:1' : 'Échelle 1:7';
+/** N'écrit que ce qui change : un lecteur d'écran relirait le reste. */
+function ecrire(id: string, texte: string) {
+  if ($(id).textContent !== texte) $(id).textContent = texte;
 }
 
-$('choix').append(new Option('Choisir', ''), ...PIECES.map((p) => new Option(p.nom, p.id)));
+function rafraichir() {
+  const piece = PIECES.find((p) => p.id === rover.montree) ?? ROVER;
+  interfaceDom.dataset.fiche = ficheAuteur ? 'auteur' : (rover.montree ?? '');
+  interfaceDom.dataset.demonte = String(rover.demonte);
+  $('fiche-piece').hidden = ficheAuteur;
+  $('fiche-auteur').hidden = !ficheAuteur;
+  $('fiche-piece').ariaLive = voix.raconte ? 'off' : 'polite'; // le lecteur d'écran lit la fiche, sauf quand le rover la raconte
+  ecrire('nom', piece.nom);
+  ecrire('fait', insecable(piece.fait));
+  $<HTMLAnchorElement>('source').href = piece.source;
+  $<HTMLSelectElement>('choix').value = rover.montree ?? '';
+  ecrire('demonter', rover.montree ? 'Ranger la pièce' : rover.demonte ? 'Remonter' : 'Démonter');
+  ecrire('taille', rover.echelle === 1 ? 'Maquette' : 'Taille réelle');
+  ecrire('echelle', rover.echelle === 1 ? 'Échelle 1:1' : 'Échelle 1:7');
+  mesurer(); // le titre a pu s'effacer
+}
+
+/** Un geste à l'écran, pas une phrase : le rover cesse de raconter autre chose. */
+function geste(nom: string, args: Record<string, unknown>) {
+  voix.couper();
+  agir(nom, args);
+}
+
+$('choix').append(...PIECES.map((p) => new Option(p.nom, p.id)));
 $('choix').onchange = () => {
   const { value } = $<HTMLSelectElement>('choix');
-  if (value) agir('montrer_piece', { piece: value });
-  else agir('demonter', { ouvert: false });
+  if (value) geste('montrer_piece', { piece: value });
+  else geste('demonter', { ouvert: false });
 };
-$('demonter').onclick = () => agir('demonter', { ouvert: rover.montree ? rover.demonte : !rover.demonte });
-$('taille').onclick = () => agir('changer_taille', { taille: rover.echelle === 1 ? 'table' : 'reelle' });
+$('demonter').onclick = () => geste('demonter', { ouvert: rover.montree ? rover.demonte : !rover.demonte });
+$('taille').onclick = () => geste('changer_taille', { taille: rover.echelle === 1 ? 'table' : 'reelle' });
 
 function toucher(rayon: THREE.Raycaster) {
   const piece = rover.toucher(rayon);
-  if (piece && piece !== rover.montree) agir('montrer_piece', { piece });
-  else if (rover.montree) agir('demonter', { ouvert: rover.demonte });
+  if (piece && piece !== rover.montree) geste('montrer_piece', { piece });
+  else if (rover.montree || ficheAuteur) geste('demonter', { ouvert: rover.demonte }); // à côté : on range
 }
 
-// Un clic, pas la fin d'une rotation.
+const surEcran = (e: PointerEvent) => new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+
+// Un clic, pas la fin d'une rotation ni d'un pincement.
 let appui = [0, 0];
-renderer.domElement.addEventListener('pointerdown', (e) => (appui = [e.clientX, e.clientY]));
+renderer.domElement.addEventListener('pointerdown', (e) => (appui = e.isPrimary ? [e.clientX, e.clientY] : [Infinity, 0]));
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 6) return;
+  if (e.button || Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 6) return;
   const rayon = new THREE.Raycaster();
-  rayon.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
+  rayon.setFromCamera(surEcran(e), camera);
   toucher(rayon);
 });
+
+// Au clavier : les flèches tournent autour du rover, + et - rapprochent et éloignent.
+const TOUCHES: Record<string, () => void> = {
+  ArrowLeft: () => orbite.rotateLeft(-0.12),
+  ArrowRight: () => orbite.rotateLeft(0.12),
+  ArrowUp: () => orbite.rotateUp(0.08),
+  ArrowDown: () => orbite.rotateUp(-0.08),
+  '+': () => orbite.dollyIn(0.9),
+  '-': () => orbite.dollyOut(0.9),
+};
+renderer.domElement.addEventListener('keydown', (e) => {
+  if (!TOUCHES[e.key]) return;
+  e.preventDefault();
+  TOUCHES[e.key]();
+});
+
+// La tête suit ta souris. Au doigt, ou en réalité augmentée, elle te regarde toi.
+const HORIZON = new THREE.Vector3(-60, 8, -40);
+let ailleurs = 0; // l'heure à laquelle elle cesse de regarder l'horizon
+let souris: THREE.Vector2 | null = null;
+addEventListener('pointermove', (e) => (souris = e.pointerType === 'mouse' && !calme ? surEcran(e) : null));
+document.documentElement.addEventListener('mouseleave', () => (souris = null));
+const regarde = new THREE.Vector3();
+const vers = new THREE.Vector3();
+function regarder() {
+  if (performance.now() < ailleurs) return HORIZON;
+  camera.getWorldPosition(regarde);
+  if (!souris || ar) return regarde;
+  vers.set(souris.x, souris.y, 0).unproject(camera).sub(regarde).normalize();
+  return regarde.addScaledVector(vers, 0.6 * regarde.distanceTo(orbite.target));
+}
 
 // --- Voix ---
 
@@ -135,6 +285,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 const code = new URLSearchParams(location.hash.slice(1)).get('code') ?? sessionStorage.getItem('code') ?? '';
 if (code) sessionStorage.setItem('code', code);
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+/** La conversation en direct : avec un code, ou sur la machine qui fait tourner la page. Pour les autres, les réponses enregistrées. */
+const direct = Boolean(code) || local;
+$('micro').hidden = !direct;
 
 let salue = false;
 let erreurVoix = '';
@@ -150,9 +304,8 @@ const voix = creerVoix({
   agir,
   surTexte: (qui, texte) => void ($(`texte-${qui}`).textContent = insecable(texte)),
   surEtat(etat, message) {
-    const bouton = $('micro');
-    bouton.textContent = { fermee: 'Parler', connexion: 'Connexion', ouverte: 'Couper le micro' }[etat];
-    bouton.setAttribute('aria-pressed', String(etat === 'ouverte'));
+    ecrire('micro', { fermee: 'Parler', connexion: 'Connexion', ouverte: 'Couper le micro' }[etat]);
+    interfaceDom.dataset.voix = etat;
     erreurVoix = message ?? '';
     if (message) consigne(message);
     else if (!enAR()) consigne(etat === 'connexion' ? 'Autorise le micro si ton navigateur le demande.' : '');
@@ -165,17 +318,21 @@ $('micro').onclick = () => (voix.etat === 'fermee' ? voix.ouvrir() : voix.fermer
 // --- Réalité augmentée ---
 
 let ar: Awaited<ReturnType<typeof entrerEnAR>> | null = null;
+let arPossible = false;
+void arDisponible().then((oui) => (arPossible = oui));
 
 const GUIDE = {
   cherche: 'Vise le sol ou une table, et bouge lentement.',
   sol: 'Touche l’écran pour poser le rover.',
   perdu: 'Ton téléphone a perdu ses repères. Vise l’endroit où était le rover.',
+  pose: '',
   fin: '',
 };
 
-$('ar').onclick = async () => {
+async function poser() {
   try {
-    await voix.ouvrir(); // le micro se demande avant : impossible une fois en AR
+    if (direct) await voix.ouvrir(); // le micro se demande avant : impossible une fois en AR
+    else voix.preparer();
     ar = await entrerEnAR({
       renderer,
       scene,
@@ -183,35 +340,61 @@ $('ar').onclick = async () => {
       dessus: interfaceDom,
       surToucher: toucher,
       surEtat(etat, avant) {
-        const pose = etat === 'pose';
-        const arrivee = pose && avant !== 'perdu';
-        consigne(pose ? erreurVoix : GUIDE[etat]);
+        const arrivee = etat === 'pose' && avant !== 'perdu';
+        consigne(GUIDE[etat] || erreurVoix);
         rover.objet.userData.ar = etat !== 'fin';
-        $('cartouche').hidden = etat === 'cherche' || etat === 'sol';
+        interfaceDom.dataset.vise = String(etat === 'cherche' || etat === 'sol');
         if (arrivee || etat === 'fin') rover.arriver(arrivee ? MAQUETTE : 1);
-        if (pose) saluer();
+        if (arrivee) {
+          if (!erreurVoix) consigne(voix.etat === 'fermee' ? 'Choisis une phrase, ou touche une pièce.' : 'Dis « démonte-toi », ou touche une pièce.', 6);
+          if (voix.etat === 'fermee') void voix.reciter(ARRIVEE);
+          else saluer();
+        }
         if (etat === 'fin') {
           ar = null;
           interfaceDom.dataset.mode = '3d';
+          proposer();
           cadrer(true);
+          $('ar').focus(); // le bouton « Quitter » vient de disparaître : au clavier, on repart d'ici
         }
         rafraichir();
       },
     });
     interfaceDom.dataset.mode = 'ar';
+    proposer();
+    $('quitter').focus();
   } catch (e) {
     // La demande de micro a pu durer trop longtemps : le navigateur exige alors un nouveau toucher.
     consigne((e as Error).name === 'NotSupportedError' ? 'Ce téléphone ne gère pas la réalité augmentée.' : 'Touche encore « Poser chez moi » pour entrer.');
   }
-};
-$('quitter').onclick = () => ar?.quitter();
-// Un bouton touché en AR ne doit pas toucher aussi le rover derrière lui.
-for (const id of ['cartouche', 'quitter', 'diag']) $(id).addEventListener('beforexrselect', (e) => e.preventDefault());
+}
 
-void arDisponible().then((oui) => {
-  $('ar').hidden = $('intro-ar').hidden = !oui;
-  $('intro-3d').hidden = oui;
-});
+/** Sans réalité augmentée ici : dit où elle marche. Sur un ordinateur, avec un code à scanner. */
+async function expliquer() {
+  const android = /Android/.test(navigator.userAgent);
+  const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('poser-texte').textContent = insecable(
+    local
+      ? 'Cette page tourne sur ton ordinateur. Lance « npm run telephone » pour l’ouvrir sur ton téléphone.'
+      : android
+        ? 'Ouvre cette page dans Chrome. Si tu y es déjà, ton téléphone n’est pas compatible avec la réalité augmentée de Google (ARCore).'
+        : iphone
+          ? 'Les navigateurs de l’iPhone n’ouvrent pas la réalité augmentée aux pages web. Rouvre cette adresse sur un téléphone Android, dans Chrome.'
+          : 'Scanne ce code avec un téléphone Android, et ouvre la page dans Chrome.',
+  );
+  if (!local && !android && !iphone) {
+    const { renderSVG } = await import('uqr');
+    $('qr').innerHTML = renderSVG(location.origin + location.pathname + (code && `#code=${code}`), { border: 0 });
+  }
+  $<HTMLDialogElement>('poser').showModal();
+}
+
+$('ar').onclick = () => (arPossible ? poser() : expliquer());
+$('fermer').onclick = () => $<HTMLDialogElement>('poser').close();
+$('quitter').onclick = () => ar?.quitter();
+$('replacer').onclick = () => ar?.replacer();
+// Un bouton touché en AR ne doit pas toucher aussi le rover derrière lui.
+for (const id of ['cartouche', 'repliques', 'sortie', 'diag']) $(id).addEventListener('beforexrselect', (e) => e.preventDefault());
 
 // --- Boucle ---
 
@@ -224,35 +407,56 @@ let avant = 0;
 let images = 0;
 let depuis = 0;
 
+/** Faux quand cette image serait la même que la précédente : on ne la dessine pas, et le téléphone reste froid. */
+let empreinte = 0;
+function aChange() {
+  const precedente = empreinte;
+  empreinte = 0;
+  const noter = (x: number) => void (empreinte = (Math.imul(empreinte, 31) + Math.round(x * 1e4)) | 0); // au dixième de millimètre
+  camera.projectionMatrix.elements.forEach(noter);
+  camera.matrixWorld.elements.forEach(noter);
+  scene.traverseVisible((o) => {
+    o.matrixWorld.elements.forEach(noter);
+    const { material } = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    if (material) [material.opacity, material.emissiveIntensity ?? 0].forEach(noter);
+  });
+  return empreinte !== precedente;
+}
+// La carte graphique a tout oublié, souvent après un long passage en arrière-plan : on repart de zéro.
+renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
+
 rafraichir();
+await souffler();
 await rover.prechauffer(renderer, scene, camera);
 consigne('');
-$<HTMLButtonElement>('micro').disabled = $<HTMLButtonElement>('demonter').disabled = false;
+for (const commande of interfaceDom.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('button, select')) commande.disabled = false;
 
 renderer.setAnimationLoop((t, image) => {
   const dt = Math.min((t - avant) / 1000, 0.05);
   avant = t;
   const k = 1 - 2 ** (-dt / 0.16);
+  decor.visible = !image; // chez toi, le décor est le tien
   if (image && ar) {
     renderer.xr.updateCamera(camera);
     ar.image(image, camera);
   } else {
-    // Démonté, il prend plus de place : on élargit le champ et on vise plus haut.
-    const zoom = rover.demonte ? distancePour(2.15, 2.2) / distancePour(2.9, 3.1) : 1;
-    const montee = ((rover.demonte ? 1.75 : 1.15) - orbite.target.y) * k;
-    camera.zoom += (zoom - camera.zoom) * k;
-    camera.updateProjectionMatrix();
+    cadre = rover.demonte ? DEMONTE : ENTIER;
+    const { recul, monte } = viser(rover.montree !== null);
+    camera.zoom += (distance / recul - camera.zoom) * k;
+    decalage += (monte - decalage) * k;
+    decaler();
+    const montee = (cadre.vise - orbite.target.y) * k;
     orbite.target.y += montee;
     camera.position.y += montee;
     orbite.update();
     camera.updateMatrixWorld(); // sinon les repères ont une image de retard
   }
 
-  rover.animer(dt, camera, voix.niveauRover);
+  rover.animer(dt, regarder(), voix.niveauRover);
   scene.updateMatrixWorld();
-  reperes.suivre(camera, rover.objet.visible ? rover.aNommer.slice(0, innerWidth < 600 ? 10 : 17) : [], k);
+  reperes.suivre(camera, rover.objet.visible ? rover.aNommer.slice(0, Math.min(innerWidth < 600 ? 10 : 17, innerHeight / 38)) : [], k);
   $('micro').style.setProperty('--niveau', voix.niveauMicro.toFixed(2));
-  renderer.render(scene, camera);
+  if (image || aChange()) renderer.render(scene, camera);
 
   images++;
   if (diag && t - depuis > 1000) {

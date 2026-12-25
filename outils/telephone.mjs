@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, writeFileSync } from 'node:fs';
-import qr from 'qrcode-terminal';
+import { renderUnicodeCompact } from 'uqr';
 import { preview } from 'vite';
 
 const PORT = 4319;
@@ -32,8 +32,7 @@ tunnel.stderr.on('data', (d) => {
   if (!adresse || montre) return;
   montre = true;
   const lien = `${adresse}/?diag#code=${code}`;
-  console.log(`\n${lien}\n`);
-  qr.generate(lien, { small: true });
+  console.log(`\n${lien}\n\n${renderUnicodeCompact(lien)}`);
 });
 
 function fermer() {

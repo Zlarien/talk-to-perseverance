@@ -1,6 +1,7 @@
-// La conversation : micro vers Gemini Live, voix du rover en retour, et les actions qu'il demande.
+// La voix du rover : les réponses enregistrées, et la conversation en direct (micro vers Gemini Live, voix en retour, actions).
 import type { LiveServerMessage, Session } from '@google/genai';
 import { CONFIG, MODELE, VERSION_API } from './personnage.ts';
+import type { Replique } from './repliques.ts';
 
 export type EtatVoix = 'fermee' | 'connexion' | 'ouverte';
 export type Qui = 'toi' | 'rover';
@@ -32,6 +33,7 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
   let etat: EtatVoix = 'fermee';
   let niveauMicro = 0;
   let prochain = 0; // l'heure à laquelle le prochain morceau de voix doit partir
+  let tour = 0; // la dernière réplique demandée : une plus ancienne, encore en chargement, se tait
   const enCours = new Set<AudioBufferSourceNode>();
   const textes = { toi: '', rover: '' };
   const fini = { toi: true, rover: true };
@@ -61,25 +63,68 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
     surTexte('rover', '');
   }
 
-  function jouer(base64: string) {
-    if (!audio) return;
-    const pcm = new Int16Array(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer);
-    const tampon = audio.createBuffer(1, pcm.length, 24000);
-    tampon.copyToChannel(Float32Array.from(pcm, (x) => x / 32768), 0);
-    const source = audio.createBufferSource();
+  /** Le sous-titre reste 3 secondes après la fin de la voix, puis libère la vue. `lecture` : le temps de le lire s'il n'y a pas de son. */
+  function finir(lecture = 0) {
+    fini.toi = fini.rover = true;
+    clearTimeout(effacement);
+    effacement = setTimeout(effacer, 3000 + lecture + 1000 * Math.max(0, prochain - (audio?.currentTime ?? 0)));
+  }
+
+  /** À appeler dans la foulée d'un clic : sinon les navigateurs refusent le son. */
+  function preparer() {
+    // Sur iPhone : « playback » le fait entendre même quand le téléphone est en silencieux, comme une vidéo.
+    if ('audioSession' in navigator) (navigator.audioSession as { type: string }).type = etat === 'fermee' ? 'playback' : 'play-and-record';
+    if (!audio) {
+      audio = new AudioContext();
+      analyseur = new AnalyserNode(audio); // écoute 43 ms à la fois : plus qu'une image, aucun tir de laser ne passe entre deux
+      onde = new Float32Array(analyseur.fftSize);
+      analyseur.connect(audio.destination);
+    }
+    void audio.resume();
+    return audio;
+  }
+
+  function programmer(contexte: AudioContext, tampon: AudioBuffer) {
+    const source = contexte.createBufferSource();
     source.buffer = tampon;
     source.connect(analyseur);
-    prochain = Math.max(prochain, audio.currentTime + 0.05);
+    prochain = Math.max(prochain, contexte.currentTime + 0.05);
     source.start(prochain);
     prochain += tampon.duration;
     enCours.add(source);
     source.onended = () => enCours.delete(source);
   }
 
+  function jouer(base64: string) {
+    if (!audio) return;
+    const pcm = new Int16Array(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer);
+    const tampon = audio.createBuffer(1, pcm.length, 24000);
+    tampon.copyToChannel(Float32Array.from(pcm, (x) => x / 32768), 0);
+    programmer(audio, tampon);
+  }
+
   function taire() {
+    tour++;
     for (const source of enCours) source.stop();
     enCours.clear();
     prochain = 0;
+  }
+
+  /** Une réponse enregistrée, avec les mêmes sous-titres et le même œil qu'en direct. Sans le son, il reste le texte. */
+  async function reciter({ id, question, reponse }: Replique) {
+    const contexte = preparer();
+    taire();
+    effacer();
+    if (question) ecrire('toi', question);
+    const moi = tour;
+    const tampon = await fetch(`/voix/${id}.mp3`)
+      .then((r) => r.arrayBuffer())
+      .then((octets) => contexte.decodeAudioData(octets))
+      .catch(() => null);
+    if (moi !== tour) return;
+    ecrire('rover', reponse);
+    if (tampon) programmer(contexte, tampon);
+    finir(tampon ? 0 : reponse.length * 60);
   }
 
   function recevoir(m: LiveServerMessage) {
@@ -93,12 +138,7 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
     if (c?.inputTranscription?.text) ecrire('toi', c.inputTranscription.text);
     if (c?.outputTranscription?.text) ecrire('rover', c.outputTranscription.text);
     for (const partie of c?.modelTurn?.parts ?? []) if (partie.inlineData?.data) jouer(partie.inlineData.data);
-    if (c?.turnComplete) {
-      fini.toi = fini.rover = true;
-      // Le sous-titre s'efface 3 secondes après la fin de la voix, pour ne pas cacher le rover.
-      clearTimeout(effacement);
-      effacement = setTimeout(effacer, 3000 + 1000 * Math.max(0, prochain - (audio?.currentTime ?? 0)));
-    }
+    if (c?.turnComplete) finir();
 
     const appels = m.toolCall?.functionCalls ?? [];
     if (!appels.length) return;
@@ -115,25 +155,22 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
   async function ouvrir() {
     if (etat !== 'fermee') return;
     changer('connexion');
+    const contexte = preparer();
     try {
-      // Avant toute attente : les navigateurs n'autorisent le son que dans la foulée d'un clic.
-      audio = new AudioContext();
-      flux = await navigator.mediaDevices.getUserMedia({
+      const obtenu = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
-      void connecter(audio, flux);
+      if (audio !== contexte) return obtenu.getTracks().forEach((piste) => piste.stop()); // refermé pendant la demande : le micro ne reste pas ouvert
+      flux = obtenu;
+      void connecter(contexte, flux);
     } catch (e) {
-      echouer(e as Error);
+      if (audio === contexte) echouer(e as Error);
     }
   }
 
   async function connecter(contexte: AudioContext, voix: MediaStream) {
     try {
       await contexte.audioWorklet.addModule('/micro.js');
-      analyseur = new AnalyserNode(contexte, { fftSize: 512 });
-      onde = new Float32Array(analyseur.fftSize);
-      analyseur.connect(contexte.destination);
-
       const reponse = await fetch('/api/jeton', { method: 'POST', headers: { 'x-code': code } });
       const corps = await reponse.json().catch(() => ({ erreur: 'Le serveur de la voix ne répond pas.' }));
       if (!reponse.ok) throw new Refus(corps.erreur);
@@ -163,6 +200,7 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
         session?.sendRealtimeInput({ audio: { data: enBase64(new Uint8Array(data.buffer)), mimeType: 'audio/pcm;rate=16000' } });
       };
       contexte.createMediaStreamSource(voix).connect(micro);
+      taire(); // la réplique enregistrée laisse la place
       changer('ouverte');
     } catch (e) {
       if (audio === contexte) echouer(e as Error);
@@ -188,10 +226,30 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
   return {
     ouvrir,
     fermer,
-    dire: (texte: string) => session?.sendRealtimeInput({ text: texte }),
+    preparer,
+    reciter,
+    /** En direct : envoie un texte au modèle. `visible` : le montre en sous-titre, comme si tu l'avais dit. */
+    dire(texte: string, visible = false) {
+      if (visible) {
+        taire();
+        effacer();
+        ecrire('toi', texte);
+      }
+      session?.sendRealtimeInput({ text: texte });
+    },
+    /** Tu passes à autre chose : la réponse enregistrée s'arrête. En direct, c'est à toi de lui couper la parole. */
+    couper() {
+      if (etat === 'ouverte') return;
+      taire();
+      effacer();
+    },
     mesures,
     get etat() {
       return etat;
+    },
+    /** Vrai quand c'est le rover qui raconte : en direct, ou en réponse à une phrase. */
+    get raconte() {
+      return etat === 'ouverte' || !fini.toi;
     },
     /** De 0 à 1 : ce que ton micro capte. */
     get niveauMicro() {
@@ -201,7 +259,7 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
     get niveauRover() {
       if (!enCours.size) return 0;
       analyseur.getFloatTimeDomainData(onde);
-      return Math.min(1, Math.sqrt(onde.reduce((s, x) => s + x * x, 0) / onde.length) * 5);
+      return Math.min(1, onde.reduce((pic, x) => Math.max(pic, Math.abs(x)), 0) * 1.25);
     },
   };
 }

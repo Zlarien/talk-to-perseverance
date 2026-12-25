@@ -59,6 +59,7 @@ export async function routeJeton(req: IncomingMessage, res: ServerResponse) {
   };
   const non = refus(req);
   if (non) return repondre(403, { erreur: non });
+  if (!process.env.GEMINI_KEY) return repondre(503, { erreur: 'Il manque la clé de la voix : écris GEMINI_KEY dans le fichier .env, puis relance.' });
   try {
     repondre(200, { jeton: await creerJeton() });
   } catch (e) {

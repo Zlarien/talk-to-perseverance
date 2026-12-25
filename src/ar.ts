@@ -52,6 +52,7 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
   const depart = new THREE.Vector3();
   const mesures = { pertes: 0, saut: 0, ecart: 0 }; // en mètres, depuis la pose
   let ancre: XRAnchor | undefined;
+  let poses = 0; // l'ancre d'une pose précédente peut encore arriver : on la reconnaît à son numéro
   const changer = (nouveau: EtatAR) => {
     if (nouveau === etat) return;
     const avant = etat;
@@ -85,6 +86,17 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
       return `${etat}, repères perdus ${mesures.pertes} fois, ${ancre ? 'ancré' : 'sans ancre'}, écart ${cm(mesures.ecart)}, plus grand saut ${cm(mesures.saut)} (${session.enabledFeatures?.join(' ')})`;
     },
     quitter: () => session.end(),
+    /** Reprend le rover en main : on vise de nouveau. */
+    replacer() {
+      poses++;
+      ancre?.delete();
+      ancre = undefined;
+      decalage = null;
+      demande = false;
+      sansPosition = 0;
+      objet.visible = false;
+      changer('cherche');
+    },
     image(frame: XRFrame, camera: THREE.Camera) {
       if (etat === 'pose' || etat === 'perdu') {
         // Sans la position du téléphone, le rover resterait collé à l'écran et avancerait avec toi : on l'efface.
@@ -118,8 +130,9 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
       objet.visible = true;
       posee = performance.now();
       viseur.visible = false;
+      const numero = ++poses;
       touche.createAnchor?.()?.then(
-        (a) => (ancre = a),
+        (a) => (numero === poses ? (ancre = a) : a.delete()),
         () => {}, // sans ancre, le rover reste à sa position de départ
       );
       changer('pose');

@@ -2,12 +2,12 @@
 @import '@fontsource/b612/latin-700.css';
 
 :root {
-  --poussiere: #b5a38f; /* ton moyen : le pont blanc et les roues noires s'en détachent tous les deux */
   --encre: #1b2328;
   --plaque: #fbfcfc;
   --trait: #c9d0d4;
+  --bande: rgb(27 35 40 / 0.88); /* le fond d'un sous-titre : lisible sur le sol comme sur le ciel */
   --crepuscule: #1b5c92; /* sur Mars, le ciel est bleu autour du soleil couchant */
-  --hors-champ: #ffe14d; /* sous-titres français : une voix hors champ s'écrit en jaune */
+  --hors-champ: #ffe14d; /* sous-titres français : une voix hors champ s'écrit en jaune. Ici, la tienne */
 }
 
 * {
@@ -17,7 +17,7 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: var(--poussiere);
+  background: #6d4a36;
   color: var(--encre);
   font: 400 1rem/1.45 B612, system-ui, sans-serif;
 }
@@ -28,6 +28,17 @@ p {
   margin: 0;
 }
 
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+::selection {
+  background: var(--crepuscule);
+  color: #fff;
+}
+
+/* Le ciel est un dégradé : la photo de Mars s'y fond juste au-dessus de l'horizon */
 #scene {
   position: fixed;
   inset: 0;
@@ -35,6 +46,7 @@ p {
   height: 100%;
   touch-action: none;
   cursor: grab;
+  background: linear-gradient(#9b8a78, #cdb794 30%, #e2cda3 40%, #6d4a36 75%);
 }
 
 #scene:active {
@@ -45,73 +57,80 @@ p {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template: auto auto 1fr auto auto / minmax(0, 1fr);
-  grid-template-areas: 'titre' 'consigne' '.' 'sous-titres' 'cartouche';
-  gap: 0.75rem;
+  grid-template: auto auto 1fr auto auto auto / minmax(0, 1fr);
+  grid-template-areas: 'titre' 'consigne' '.' 'sous-titres' 'repliques' 'cartouche';
+  gap: 0.625rem;
   padding: max(1rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
   pointer-events: none;
+}
+
+#interface :is(a, button, select, #cartouche, #repliques) {
+  pointer-events: auto;
 }
 
 /* Titre */
 
 header {
   grid-area: titre;
-  max-width: 26rem;
 }
 
 h1 {
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
-  line-height: 1.08;
-  letter-spacing: -0.015em;
+  font-size: clamp(1.75rem, 9vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-header p {
-  margin-top: 0.5rem;
-  text-wrap: pretty;
+/* Un halo de la couleur du ciel : invisible sur lui, il garde le titre lisible quand tu fais passer le sol derrière */
+header {
+  --halo: 0 0 0.4em;
+  text-shadow: var(--halo) #b5a288, var(--halo) #b5a288, var(--halo) #b5a288;
 }
 
-q {
-  quotes: '«\00a0' '\00a0»';
+h1 {
+  text-shadow: 0 0 0.25em #a3927d, 0 0 0.25em #a3927d;
+}
+
+header p {
+  margin-top: 0.375rem;
+  max-width: 23rem;
+}
+
+#signature {
+  font-size: 0.8125rem;
+}
+
+#signature a {
   white-space: nowrap;
 }
 
 /* Consigne et sous-titres : le texte posé sur l'image a toujours son propre fond */
 
 #consigne,
+#sans-script,
 #sous-titres span {
-  justify-self: start;
   padding: 0.3rem 0.6rem;
-  background: rgb(27 35 40 / 0.88);
+  background: var(--bande);
   color: #fff;
 }
 
-#consigne {
+#consigne,
+noscript {
   grid-area: consigne;
-}
-
-#quitter {
-  position: absolute;
-  top: max(1rem, env(safe-area-inset-top));
-  right: 0.75rem;
-  background: rgb(27 35 40 / 0.88);
-  color: #fff;
-  padding-inline: 0.875rem;
-  pointer-events: auto;
-}
-
-[data-mode='ar'] #consigne {
-  margin-right: 6rem; /* la place du bouton Quitter */
+  justify-self: start;
 }
 
 #sous-titres {
   grid-area: sous-titres;
+  justify-self: center;
   display: grid;
   gap: 0.25rem;
   max-width: 34rem;
-  padding-right: 0.6rem; /* le fond de chaque ligne déborde d'autant */
+  padding-inline: 0.6rem; /* le fond de chaque ligne déborde d'autant */
   font-size: 1.125rem;
   line-height: 1.75;
+  text-align: center;
+  text-wrap: balance;
 }
 
 #sous-titres span {
@@ -128,21 +147,62 @@ q {
   display: none;
 }
 
+/* Phrases à choisir : ce que tu peux lui dire, dans la couleur de ta voix */
+
+#repliques {
+  grid-area: repliques;
+  display: flex;
+  gap: 0.375rem;
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#repliques button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.8rem;
+  background: var(--bande);
+  color: var(--hors-champ);
+  font-weight: 400;
+}
+
+#repliques .dite {
+  color: #d3c78b;
+}
+
+#repliques .suivante {
+  background: var(--hors-champ);
+  color: var(--encre);
+  font-weight: 700;
+}
+
 /* Cartouche : le bloc en bas d'un plan, avec la désignation, l'échelle et les commandes */
+
+#cartouche,
+dialog {
+  background: var(--plaque);
+  border: 1.5px solid var(--encre);
+}
 
 #cartouche {
   grid-area: cartouche;
-  background: var(--plaque);
-  border: 1.5px solid var(--encre);
-  pointer-events: auto;
+  max-height: calc(100dvh - 1.5rem); /* texte agrandi ou écran très bas : la fiche défile au lieu de sortir */
+  overflow: auto;
 }
 
-.designation {
+.fiche {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0.25rem 1rem;
   align-items: baseline;
   padding: 0.75rem 0.875rem;
+}
+
+.fiche > p {
+  grid-column: 1 / -1;
+  text-wrap: pretty;
 }
 
 h2 {
@@ -154,24 +214,39 @@ h2 {
   font-weight: 700;
 }
 
-#fait,
-#credit {
+#credit,
+#credits {
   grid-column: 1 / -1;
-}
-
-#fait {
-  text-wrap: pretty;
-}
-
-#credit {
   font-size: 0.8125rem;
   color: #4c585f;
-  text-wrap: pretty;
 }
 
-#source {
+#credits summary {
+  padding-block: 0.2rem;
+  cursor: pointer;
+}
+
+.fiche a {
   color: var(--crepuscule);
-  text-underline-offset: 0.2em;
+}
+
+#fiche-auteur {
+  gap: 0.5rem;
+}
+
+#fiche-auteur h2 {
+  grid-column: 1 / -1;
+  font-size: 1.1875rem;
+}
+
+.liens {
+  display: flex;
+  gap: 1.25rem;
+  font-weight: 700;
+}
+
+.liens a {
+  padding-block: 0.5rem;
 }
 
 .choix {
@@ -205,13 +280,6 @@ select {
   font-weight: 700;
 }
 
-.commandes {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  border-top: 1.5px solid var(--encre);
-}
-
 button {
   padding: 0.5rem;
   font-weight: 700;
@@ -219,55 +287,103 @@ button {
   line-height: 1.2;
 }
 
+.commandes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: 1.5px solid var(--encre);
+}
+
 .commandes button {
   min-height: 3.5rem;
-}
-
-.commandes button + button {
   border-left: 1.5px solid var(--encre);
+  margin-left: -1.5px;
 }
 
-button:disabled {
-  color: #6d777d;
+:is(button, select):disabled {
+  opacity: 0.6;
   cursor: progress;
 }
 
 #ar {
-  display: block;
-  width: 100%;
-  min-height: 3.5rem;
   background: var(--crepuscule);
   color: #fff;
 }
 
-#micro:not(:disabled) {
+#micro {
   background: var(--encre);
   color: #fff;
 }
 
 /* Le micro se remplit avec ta voix : tu vois qu'il t'entend */
-#micro[aria-pressed='true']:not(:disabled) {
-  background: linear-gradient(to top, #2f8fe0 calc(var(--niveau, 0) * 100%), var(--crepuscule) 0);
+[data-voix='ouverte'] #micro {
+  background: linear-gradient(to top, #2474b8 calc(var(--niveau, 0) * 100%), var(--encre) 0);
 }
 
 @media (hover: hover) {
-  .commandes button:not(#micro, :disabled):hover,
-  select:hover {
+  #demonter:enabled:hover,
+  #taille:enabled:hover,
+  select:enabled:hover {
     background: #e6eef4;
   }
 
-  #ar:hover {
+  #ar:enabled:hover {
     background: #154a76;
+  }
+
+  #repliques button:enabled:hover {
+    box-shadow: inset 0 0 0 2px var(--hors-champ);
+  }
+
+  #repliques .suivante:enabled:hover {
+    background: #fff0a0;
   }
 }
 
 :focus-visible {
-  outline: 3px solid #2f8fe0;
+  outline: 3px solid #2a84d2;
   outline-offset: -3px;
+}
+
+/* Sur un bouton déjà bleu, il faut un second trait */
+:is(#ar, #micro):focus-visible {
+  box-shadow: inset 0 0 0 5px #fff;
 }
 
 [hidden] {
   display: none !important;
+}
+
+/* Poser chez moi, vu d'un ordinateur : un code à scanner */
+
+dialog {
+  max-width: min(26rem, calc(100vw - 1.5rem));
+  padding: 1.25rem;
+  color: inherit;
+}
+
+dialog[open] {
+  display: grid;
+  gap: 0.875rem;
+}
+
+dialog::backdrop {
+  background: rgb(27 35 40 / 0.6);
+}
+
+dialog button {
+  background: var(--encre);
+  color: #fff;
+}
+
+#qr svg {
+  display: block;
+  width: min(15rem, 100%);
+  margin-inline: auto;
+}
+
+#qr:empty {
+  display: none;
 }
 
 #diag {
@@ -286,33 +402,128 @@ button:disabled {
 
 /* En réalité augmentée : seulement ce qui sert, la pièce garde l'écran */
 
-[data-mode='ar'] :is(header, .choix, #credit, #ar),
-[data-mode='ar'][data-piece=''] #fait {
+#sortie {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: 0.75rem;
+  display: flex;
+  gap: 0.375rem;
+}
+
+#sortie button {
+  padding-inline: 0.875rem;
+  background: var(--bande);
+  color: #fff;
+}
+
+[data-mode='ar'] #consigne {
+  margin-right: 12rem; /* la place de Replacer et Quitter */
+}
+
+[data-mode='ar'] :is(header, .choix, #credit, #credits, #ar),
+[data-mode='ar'][data-fiche=''] #fait,
+[data-mode='ar'][data-voix='ouverte'] #repliques,
+[data-vise='true'] :is(#cartouche, #repliques, #replacer),
+[data-mode='3d'] :is(#taille, #echelle, #sortie),
+[data-fiche='auteur'] .choix {
   display: none;
 }
 
-[data-mode='3d'] :is(#taille, #echelle, #quitter) {
+/* Démonté, ses plaques ont besoin de tout le haut de l'écran */
+[data-demonte='true'] header {
   display: none;
 }
 
-/* Démonté, les plaques ont besoin de la place de l'introduction */
-[data-demonte='true'] header p {
-  visibility: hidden;
+/* Petit écran : la fiche du rover se réduit à son nom, et le titre s'efface dès qu'il y a autre chose à voir */
+@media (max-width: 51.99rem), (max-height: 31rem) {
+  [data-fiche=''] #fait,
+  #interface:not([data-fiche='']) header {
+    display: none;
+  }
 }
 
 /* Grand écran : le cartouche va en bas à droite, sa place sur un plan */
 
-@media (min-width: 52rem) {
+@media (min-width: 52rem), (orientation: landscape) and (max-height: 31rem) {
   #interface {
-    grid-template: auto auto 1fr auto / minmax(0, 1fr) 25rem;
-    grid-template-areas: 'titre .' 'consigne .' '. .' 'sous-titres cartouche';
+    grid-template: auto auto 1fr auto auto / minmax(0, 1fr) min(25rem, 45vw);
+    grid-template-areas: 'titre titre' 'consigne .' '. .' 'sous-titres cartouche' 'repliques cartouche';
     align-items: end;
     gap: 1rem 2rem;
-    padding: 2rem;
+    padding: 1.75rem 2rem 2rem;
   }
 
-  /* Sur une ligne : démonté, les plaques du mât montent juste en dessous */
+  #sous-titres {
+    max-width: 44rem;
+    font-size: 1.375rem;
+  }
+
+  #repliques {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@media (min-width: 52rem) {
   h1 {
-    white-space: nowrap;
+    font-size: clamp(1.75rem, (100vw - 30rem) / 9.5, 4rem); /* laisse la place à la signature, à droite */
+  }
+
+  header p {
+    max-width: 26rem;
+    font-size: 1.125rem;
+  }
+
+  #signature {
+    position: absolute;
+    top: 1.75rem;
+    right: 2rem;
+    font-size: 0.9375rem;
+  }
+}
+
+/* Téléphone couché : la hauteur manque, il ne reste que l'essentiel */
+@media (max-height: 31rem) {
+  #interface {
+    gap: 0.5rem 1rem;
+    padding-block: 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  #signature {
+    top: 0.75rem;
+  }
+
+  .fiche {
+    padding-block: 0.5rem;
+  }
+
+  #fiche-auteur {
+    gap: 0.25rem;
+  }
+
+  #fiche-auteur h2 {
+    font-size: 1rem;
+  }
+
+  #sous-titres {
+    font-size: 1rem;
+  }
+
+  header p:not(#signature),
+  #credit,
+  #credits {
+    display: none;
+  }
+}
+
+/* Assez large pour deux rangées, sans cacher les roues */
+@media (min-width: 83rem) {
+  #repliques {
+    flex-wrap: wrap;
+    max-width: 56rem; /* deux rangées pleines, plutôt qu'une phrase seule en dessous */
   }
 }

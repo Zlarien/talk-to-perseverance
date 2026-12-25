@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { SOLEIL } from './decor.ts';
 import { MAIN, PIECES, TETE } from './pieces.ts';
 
 export const MAQUETTE = 1 / 7; // 2,7 m de large deviennent 39 cm
@@ -12,7 +13,7 @@ const HAUT = new THREE.Vector3(0, 1, 0);
 
 export interface PieceVivante {
   id: string;
-  groupe: THREE.Group;
+  groupe: THREE.Object3D;
   centre: THREE.Vector3;
   ecart: THREE.Vector3;
   boite: THREE.Box3;
@@ -23,34 +24,24 @@ export interface PieceVivante {
   eclat: number;
 }
 
-const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Rend la main au navigateur entre deux étapes lourdes : il peut peindre, et réagir. */
+export const souffler = () => new Promise((suite) => setTimeout(suite));
+
+export const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function chargerRover(surProgres: (ratio: number) => void) {
   const gltf = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync('/modeles/rover.glb', (e) => surProgres(e.total ? e.loaded / e.total : 0));
+    .loadAsync('/modeles/rover.glb', (e) => surProgres(e.total ? Math.min(1, e.loaded / e.total) : 0));
 
   const ancrage = new THREE.Group(); // le point au sol, déplacé par la réalité augmentée
   const corps = new THREE.Group(); // le rover lui-même : taille et recul
   ancrage.add(corps);
-  corps.add(gltf.scene);
   corps.updateMatrixWorld(true);
 
-  // three.js retire les points des noms de nœuds : l'original reste dans userData.
-  const noeuds = new Map<string, THREE.Object3D>();
-  gltf.scene.traverse((o) => o.userData.name && noeuds.set(o.userData.name, o));
-
-  const groupes = PIECES.map((p) => {
-    const groupe = new THREE.Group();
-    groupe.name = p.id;
+  const pieces: PieceVivante[] = PIECES.map((p) => {
+    const groupe = gltf.scene.getObjectByName(p.id)!;
     corps.add(groupe);
-    // attach garde la position dans le monde, même si le parent du nœud part dans une autre pièce.
-    for (const nom of p.noeuds) groupe.attach(noeuds.get(nom)!);
-    return groupe;
-  });
-
-  const pieces: PieceVivante[] = PIECES.map((p, i) => {
-    const groupe = groupes[i];
     const boite = new THREE.Box3().setFromObject(groupe);
     const centre = boite.getCenter(new THREE.Vector3());
     for (const enfant of groupe.children) enfant.position.sub(centre);
@@ -75,18 +66,17 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
     const accroche = p.accroche ? new THREE.Vector3(...p.accroche).sub(centre) : new THREE.Vector3();
     return { id: p.id, groupe, centre, ecart, boite, accroche, materiaux: [...copies.values()], voile: 0, eclat: 0 };
   });
-  corps.remove(gltf.scene);
 
   // L'objectif de SuperCam a son propre matériau : c'est l'œil qui s'allume quand le rover parle.
   const oeil: THREE.MeshStandardMaterial[] = [];
-  noeuds.get('lens')!.traverse((o) => {
+  corps.getObjectByName('oeil')!.traverse((o) => {
     if (o instanceof THREE.Mesh) oeil.push((o.material = o.material.clone()));
   });
   pieces.find((p) => p.id === 'supercam')!.materiaux.push(...oeil);
 
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.38 }));
   sol.receiveShadow = true;
-  const soleil = new THREE.DirectionalLight('#fff4e6', 2.4);
+  const soleil = new THREE.DirectionalLight('#ffe9cc', 4);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(1024, 1024);
   soleil.shadow.radius = 5;
@@ -105,6 +95,9 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
   const recul = new THREE.Vector3();
   const pivot = new THREE.Vector3();
   const vitrine = { position: new THREE.Vector3(), taille: 1, enPlace: true };
+  let placer = () => {}; // met la vitrine à mi-chemin entre la caméra et le rover
+  const pas = new THREE.Vector3(); // ce dont la vitrine a bougé depuis l'image précédente
+  let lueur = 0; // celle de l'œil : elle s'éteint en douceur après chaque son
 
   const v = new THREE.Vector3();
   const dernierSol = new THREE.Vector3();
@@ -118,13 +111,16 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
 
   function eclairer() {
     const e = corps.scale.x;
-    soleil.position.set(1.8, 8, 2.6).multiplyScalar(e).add(corps.position);
+    soleil.position.copy(SOLEIL).multiplyScalar(8 * e).add(corps.position);
     soleil.target.position.copy(corps.position);
+    // La place du rover démonté, vue du soleil. Une pièce qui en sort perd son ombre.
     const c = soleil.shadow.camera;
-    c.left = c.bottom = -3.6 * e;
-    c.right = c.top = 3.6 * e;
-    c.near = 0.5 * e;
-    c.far = 14 * e;
+    c.left = -3.3 * e;
+    c.right = 2.7 * e;
+    c.bottom = -1.1 * e;
+    c.top = 3.95 * e;
+    c.near = 6 * e;
+    c.far = 17 * e; // jusqu'au sol, bien au-delà des pièces les plus hautes
     c.updateProjectionMatrix();
     soleil.shadow.normalBias = 0.02 * e;
     soleil.shadow.needsUpdate = true;
@@ -168,28 +164,32 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       demonte = ouvert;
     },
 
-    /** Isole une pièce. Petite, elle vient devant toi avec celles qui l'entourent ; grande, elle s'allume à sa place. */
-    montrer(id: string, camera: THREE.PerspectiveCamera) {
+    /** Isole une pièce. Petite, elle vient devant toi avec celles qui l'entourent ; grande, elle s'allume à sa place. `vise` : la hauteur du centre de l'image. */
+    montrer(id: string, camera: THREE.PerspectiveCamera, vise: number) {
       montree = id;
       ensemble = [TETE, MAIN].find((e) => e.includes(id)) ?? [id];
       const boite = new THREE.Box3();
       for (const p of pieces) if (ensemble.includes(p.id)) boite.union(p.boite);
+      const demandee = pieces.find((p) => p.id === id)!;
+      demandee.eclat = 0.7; // un éclair bleu la désigne, puis elle reprend ses vraies couleurs
       boite.getCenter(pivot);
       const rayon = boite.getSize(v).length() / 2;
       const oeil = corps.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
-      const versRover = new THREE.Vector3(0, 1.1, 0).sub(oeil);
-      const distance = versRover.length();
+      const centre = new THREE.Vector3(0, vise, 0);
+      const distance = centre.distanceTo(oeil);
       const [largeur, , , , , hauteur] = camera.projectionMatrix.elements;
       const demi = distance / Math.max(largeur, hauteur); // la moitié de l'écran, à la distance du rover
       vitrine.enPlace = rayon > Math.min(0.45 * demi, 1); // au-delà d'un mètre (corps, roues, bras), c'est le rover lui-même
-      vitrine.position.copy(oeil).addScaledVector(versRover, 0.5);
+      placer = () => void vitrine.position.copy(corps.worldToLocal(camera.getWorldPosition(v))).lerp(centre, 0.5);
+      placer();
       // Elle occupe la même place à l'écran quelle que soit la distance ; à taille réelle, on ne l'agrandit jamais.
-      vitrine.taille = Math.min((0.55 * demi * 0.5) / rayon, echelle === 1 && ancrage.userData.ar ? 1 : Infinity);
+      vitrine.taille = Math.min((0.7 * demi * 0.5) / rayon, echelle === 1 && ancrage.userData.ar ? 1 : Infinity);
       // La pièce demandée se tourne vers toi, puis oscille : on ne la perd jamais de vue.
-      const cote = pieces.find((p) => p.id === id)!.centre.clone().sub(pivot);
+      const cote = demandee.centre.clone().sub(pivot);
       const devant = Math.hypot(cote.x, cote.z) > 0.05 ? Math.atan2(cote.x, cote.z) : 0;
       face = Math.atan2(oeil.x - vitrine.position.x, oeil.z - vitrine.position.z) - devant;
       temps = 0;
+      soleil.shadow.needsUpdate = true; // elle quitte le rover, son ombre aussi
     },
 
     /** Taille réelle ou maquette. En grand, le rover recule pour ne pas t'avaler. */
@@ -215,8 +215,14 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       eclairer();
     },
 
-    /** Prépare les deux versions des matériaux, pour que la première pièce montrée ne fasse pas sauter l'image. */
+    /** Envoie les textures une par une, puis prépare les deux versions des matériaux : la première pièce montrée ne fait pas sauter l'image. */
     async prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+      const textures = new Set(pieces.flatMap((p) => p.materiaux.flatMap((m) => [m.map, m.normalMap, m.roughnessMap, m.metalnessMap])));
+      for (const t of textures) {
+        if (!t) continue;
+        renderer.initTexture(t);
+        await souffler();
+      }
       for (const p of pieces) voiler(p, 1, 0);
       await renderer.compileAsync(scene, camera);
       for (const p of pieces) voiler(p, 0, 0);
@@ -230,8 +236,10 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       return objet?.name ?? null;
     },
 
-    animer(dt: number, camera: THREE.Camera, voix: number) {
+    /** `regarde` : le point que la tête regarde. `voix` : la force de la voix, de 0 à 1, qui allume l'œil. */
+    animer(dt: number, regarde: THREE.Vector3, voix: number) {
       const k = 1 - 2 ** (-dt / DEMI_VIE);
+      const kEclat = 1 - 2 ** (-dt / 0.5);
       // À taille réelle, on écarte moins : les pièces du haut passeraient à travers le plafond.
       const voulue = demonte ? (ancrage.userData.ar && echelle === 1 ? 0.45 : 1) : 0;
       ouverture += (voulue - ouverture) * k;
@@ -242,21 +250,27 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
         eclairer();
       }
 
-      // La tête suit ton regard tant qu'elle est sur le mât.
-      const toi = corps.worldToLocal(camera.getWorldPosition(v)).sub(COU);
-      const lacet = THREE.MathUtils.clamp(Math.atan2(toi.x, toi.z), -2.4, 2.4);
-      const tangage = THREE.MathUtils.clamp(Math.atan2(toi.y, Math.hypot(toi.x, toi.z)), -0.5, 0.6);
+      // La tête te suit tant qu'elle est sur le mât.
+      const { x, y, z } = corps.worldToLocal(v.copy(regarde)).sub(COU);
+      const lacet = THREE.MathUtils.clamp(Math.atan2(x, z), -2.4, 2.4);
+      const tangage = THREE.MathUtils.clamp(Math.atan2(y, Math.hypot(x, z)), -0.5, 0.6);
       const libre = 1 - Math.min(1, ouverture * 2);
       regard.setFromEuler(angles.set(-tangage * libre, lacet * libre, 0));
 
       if (!calme) temps += dt;
+      lueur = Math.max(voix, lueur * 2 ** (-dt / 0.06));
       let mouvement = Math.max(ancrage.position.distanceToSquared(dernierSol), (ancrage.rotation.y - dernierCap) ** 2);
+      // Dans la vue 3D, la pièce montrée reste devant la caméra : tu la fais tourner au doigt. Chez toi, elle reste en place : tu tournes autour.
+      pas.copy(vitrine.position);
+      if (montree && !ancrage.userData.ar) placer();
+      pas.subVectors(vitrine.position, pas);
 
       for (const p of pieces) {
         const enVitrine = montree !== null && !vitrine.enPlace && ensemble.includes(p.id);
         let taille = 1;
         p.groupe.traverse((o) => (o.castShadow = !enVitrine)); // une pièce qui flotte ferait au sol une ombre coupée
         if (enVitrine) {
+          p.groupe.position.add(pas);
           rotation.setFromAxisAngle(HAUT, face + 0.6 * Math.sin(temps * 0.8));
           taille = vitrine.taille;
           cible.copy(p.centre).sub(pivot).multiplyScalar(taille).applyQuaternion(rotation).add(vitrine.position);
@@ -267,17 +281,17 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
           rotation.identity();
           cible.copy(p.centre).addScaledVector(p.ecart, ouverture);
         }
-        mouvement = Math.max(mouvement, p.groupe.position.distanceToSquared(cible));
+        if (!enVitrine) mouvement = Math.max(mouvement, p.groupe.position.distanceToSquared(cible));
         p.groupe.position.lerp(cible, k);
         p.groupe.quaternion.slerp(rotation, k);
         p.groupe.scale.setScalar(p.groupe.scale.x + (taille - p.groupe.scale.x) * k);
 
         const voile = montree && !ensemble.includes(p.id) ? 1 : 0;
-        const eclat = p.id === montree ? 0.42 : 0;
+        const eclat = p.id === montree ? 0.05 : 0;
         const nouveauVoile = Math.abs(p.voile - voile) < 0.005 ? voile : p.voile + (voile - p.voile) * k;
-        const nouvelEclat = Math.abs(p.eclat - eclat) < 0.005 ? eclat : p.eclat + (eclat - p.eclat) * k;
+        const nouvelEclat = Math.abs(p.eclat - eclat) < 0.005 ? eclat : p.eclat + (eclat - p.eclat) * kEclat;
         if (nouveauVoile !== p.voile || nouvelEclat !== p.eclat) voiler(p, nouveauVoile, nouvelEclat);
-        if (p.id === 'supercam') for (const m of oeil) m.emissiveIntensity = Math.max(p.eclat, voix * 1.6);
+        if (p.id === 'supercam') for (const m of oeil) m.emissiveIntensity = Math.max(p.eclat, lueur * 1.6);
       }
 
       sol.material.opacity += ((montree ? 0.12 : 0.38) - sol.material.opacity) * k;
