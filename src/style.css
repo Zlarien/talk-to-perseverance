@@ -1,41 +1,8 @@
-@import '@fontsource/b612/latin-400.css';
-@import '@fontsource/b612/latin-700.css';
-
-:root {
-  --encre: #1b2328;
-  --plaque: #fbfcfc;
-  --trait: #c9d0d4;
-  --bande: rgb(27 35 40 / 0.88); /* le fond d'un sous-titre : lisible sur le sol comme sur le ciel */
-  --crepuscule: #1b5c92; /* sur Mars, le ciel est bleu autour du soleil couchant */
-  --hors-champ: #ffe14d; /* sous-titres français : une voix hors champ s'écrit en jaune. Ici, la tienne */
-}
-
-* {
-  box-sizing: border-box;
-}
+@import './charte.css';
 
 body {
-  margin: 0;
   overflow: hidden;
   background: #6d4a36;
-  color: var(--encre);
-  font: 400 1rem/1.45 B612, system-ui, sans-serif;
-}
-
-h1,
-h2,
-p {
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-underline-offset: 0.2em;
-}
-
-::selection {
-  background: var(--crepuscule);
-  color: #fff;
 }
 
 /* Le ciel est un dégradé : la photo de Mars s'y fond juste au-dessus de l'horizon */
@@ -64,7 +31,7 @@ a {
   pointer-events: none;
 }
 
-#interface :is(a, button, select, #cartouche, #repliques) {
+#interface :is(a, button, select, #cartouche) {
   pointer-events: auto;
 }
 
@@ -102,6 +69,19 @@ header p {
 
 #signature a {
   white-space: nowrap;
+}
+
+/* Le nom ouvre sa fiche : un bouton, écrit comme un lien */
+#qui {
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  text-align: inherit;
+  text-shadow: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  opacity: 1;
 }
 
 /* Consigne et sous-titres : le texte posé sur l'image a toujours son propre fond */
@@ -142,21 +122,31 @@ noscript {
   color: var(--hors-champ);
 }
 
-#consigne:empty,
 #sous-titres span:empty {
   display: none;
+}
+
+#consigne:empty {
+  padding: 0; /* vide, mais toujours là : un lecteur d’écran n’annonce que ce qu’il connaissait déjà */
 }
 
 /* Phrases à choisir : ce que tu peux lui dire, dans la couleur de ta voix */
 
 #repliques {
+  --fondu: 2.5rem; /* le bord s'efface : il y a d'autres phrases */
   grid-area: repliques;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: max-content;
+  justify-content: start;
   gap: 0.375rem;
   margin-inline: -0.75rem;
-  padding-inline: 0.75rem;
+  padding-inline: 0.75rem var(--fondu);
   overflow-x: auto;
   scrollbar-width: none;
+  pointer-events: auto;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fondu)), transparent);
 }
 
 /* À la souris, la molette ne fait pas glisser une rangée : il faut une barre */
@@ -177,6 +167,7 @@ noscript {
 }
 
 #repliques .dite {
+  order: 1; /* déjà dite : elle laisse sa place à une nouvelle */
   color: #d3c78b;
 }
 
@@ -196,8 +187,37 @@ dialog {
 
 #cartouche {
   grid-area: cartouche;
-  max-height: calc(100dvh - 1.5rem); /* texte agrandi ou écran très bas : la fiche défile au lieu de sortir */
+  max-height: calc(100dvh - 1.5rem);
   overflow: auto;
+}
+
+/* Trop de texte pour l'écran : la fiche défile, les commandes restent à leur place */
+#cartouche,
+[data-panneau]:not([data-panneau='']) #panneau {
+  display: flex;
+  flex-direction: column;
+}
+
+#cartouche > *,
+#panneau > * {
+  flex: none;
+}
+
+#panneau,
+#cartouche .fiche {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+#cartouche > .fiche {
+  min-height: 5rem;
+}
+
+#cartouche .fiche {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--trait) transparent;
 }
 
 .fiche {
@@ -229,6 +249,118 @@ h2 {
   color: #4c585f;
 }
 
+/* D'où ça vient ? Et sur Terre ? La question en gras, la réponse à la suite */
+#savoir {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+#savoir :is(dt, dd) {
+  display: inline;
+  margin: 0;
+}
+
+#savoir dt {
+  margin-right: 0.3em;
+  font-weight: 700;
+}
+
+/* Le panneau de la visite et du jeu */
+
+[data-panneau=''] #panneau,
+[data-panneau]:not([data-panneau='']) :is(#repliques, #releves, #commandes) {
+  display: none;
+}
+
+#panneau-temps {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+:is([data-panneau='visite'], [data-panneau='jeu']) #panneau-titre {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+[data-panneau='jeu'] #panneau-texte {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+[data-panneau='jeu'] #panneau-mot {
+  min-height: 2lh; /* la place de la leçon est gardée : les boutons ne sautent pas */
+}
+
+#panneau-texte:empty {
+  display: none;
+}
+
+progress {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 0.375rem;
+  border: 0;
+  background: var(--trait);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--trait);
+}
+
+progress::-webkit-progress-value {
+  background: var(--crepuscule);
+  transition: inline-size 0.3s ease-out;
+}
+
+progress::-moz-progress-bar {
+  background: var(--crepuscule);
+}
+
+#panneau-boutons button:last-child {
+  background: var(--crepuscule);
+  color: #fff;
+}
+
+[data-panneau='jeu'] #panneau-boutons button:last-child {
+  background: transparent;
+  color: inherit;
+}
+
+/* Sur Mars, en ce moment : trois cases, comme en bas d'un plan */
+
+#releves {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  margin: 0;
+  border-top: 1px solid var(--trait);
+}
+
+#releves div {
+  padding: 0.4rem 0.875rem 0.5rem;
+}
+
+#releves div + div {
+  border-left: 1px solid var(--trait);
+}
+
+#releves dt {
+  font-size: 0.8125rem;
+  color: #4c585f;
+  white-space: nowrap;
+}
+
+#releves dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 #credits summary {
   padding-block: 0.2rem;
   cursor: pointer;
@@ -249,7 +381,8 @@ h2 {
 
 .liens {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
   font-weight: 700;
 }
 
@@ -259,14 +392,20 @@ h2 {
 
 .choix {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   border-top: 1px solid var(--trait);
   font-size: 0.9375rem;
 }
 
-.choix span {
+.choix label {
   padding-left: 0.875rem;
+}
+
+#repondre {
+  padding-inline: 1rem;
+  background: var(--crepuscule);
+  color: #fff;
 }
 
 select,
@@ -330,15 +469,34 @@ button {
   background: linear-gradient(to top, #2474b8 calc(var(--niveau, 0) * 100%), var(--encre) 0);
 }
 
+[data-ecoute='true'] #micro {
+  background: #2474b8;
+  animation: ecoute 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes ecoute {
+  to {
+    background: var(--encre);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #micro {
+    animation: none !important;
+  }
+}
+
 @media (hover: hover) {
-  #demonter:enabled:hover,
-  #taille:enabled:hover,
-  select:enabled:hover {
+  :is(#demonter, #taille, #panneau-boutons button, select):enabled:hover {
     background-color: #e6eef4;
   }
 
-  #ar:enabled:hover {
-    background: #154a76;
+  :is(#ar, #panneau-boutons button:last-child):enabled:hover {
+    background-color: #154a76;
+  }
+
+  [data-panneau='jeu'] #panneau-boutons button:last-child:hover {
+    background-color: #e6eef4;
   }
 
   #repliques button:enabled:hover {
@@ -356,7 +514,7 @@ button {
 }
 
 /* Sur un bouton déjà bleu, il faut un second trait */
-:is(#ar, #micro):focus-visible {
+:is(#ar, #micro, #ouvrir, #repondre, #panneau-boutons button:last-child):focus-visible {
   box-shadow: inset 0 0 0 5px #fff;
 }
 
@@ -381,9 +539,20 @@ dialog::backdrop {
   background: rgb(27 35 40 / 0.6);
 }
 
+.deux {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.5rem;
+}
+
 dialog button {
   background: var(--encre);
   color: #fff;
+}
+
+#ouvrir {
+  background: var(--crepuscule);
 }
 
 #qr svg {
@@ -430,13 +599,25 @@ dialog button {
   margin-right: 12rem; /* la place de Replacer et Quitter */
 }
 
-[data-mode='ar'] :is(header, .choix, #credit, #credits, #ar),
+[data-mode='ar'] :is(header, .choix, #credit, #credits, #savoir, #niveaux, #releves, #ar),
 [data-mode='ar'][data-fiche=''] #fait,
 [data-mode='ar'][data-voix='ouverte'] #repliques,
 [data-vise='true'] :is(#cartouche, #repliques, #replacer),
 [data-mode='3d'] :is(#taille, #echelle, #sortie),
-[data-fiche='auteur'] .choix {
+[data-fiche='auteur'] :is(.choix, #niveaux),
+[data-niveau='simple'] #credit,
+#interface:not([data-fiche='']) #releves,
+[data-panneau]:not([data-panneau=''])[data-fiche=''] :is(#fiche-piece, #niveaux) {
   display: none;
+}
+
+/* Pendant la visite et le jeu, la liste des pièces ne sert qu'au clavier : elle n'apparaît que quand on y arrive */
+[data-panneau]:not([data-panneau='']) .choix:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* Démonté, ses plaques ont besoin de tout le haut de l'écran */
@@ -444,17 +625,45 @@ dialog button {
   display: none;
 }
 
-/* Petit écran : la fiche du rover se réduit à son nom, et le titre s'efface dès qu'il y a autre chose à voir */
+/* Petit écran : la fiche du rover attend qu'on touche une pièce, et le titre s'efface dès qu'il y a autre chose à voir */
 @media (max-width: 51.99rem), (max-height: 31rem) {
-  [data-fiche=''] :is(#fait, #credit),
-  #interface:not([data-fiche='']) header {
+  [data-mode='3d'][data-fiche=''] :is(#fiche-piece, #niveaux),
+  #interface:not([data-fiche='']) header,
+  #interface:is([data-panneau='visite'], [data-panneau='jeu'], [data-panneau='bilan']) header {
     display: none;
+  }
+
+  .choix:not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Une fiche ouverte laisse voir la pièce : elle prend moins de la moitié de l'écran, et les phrases une seule rangée */
+  [data-mode='3d'] #fiche-piece {
+    max-height: 34dvh;
+  }
+
+  [data-mode='3d'] #fiche-auteur {
+    max-height: 48dvh;
+  }
+
+  #interface:not([data-fiche='']) #repliques {
+    grid-template-rows: auto;
+  }
+}
+
+@media (max-width: 23.99rem) {
+  #releves div {
+    padding-inline: 0.6rem;
   }
 }
 
 /* Grand écran : le cartouche va en bas à droite, sa place sur un plan */
 
-@media (min-width: 52rem), (orientation: landscape) and (max-height: 31rem) {
+@media (min-width: 52rem), (orientation: landscape) and (max-height: 31rem) and (min-width: 35rem) {
   #interface {
     grid-template: auto auto 1fr auto auto / minmax(0, 1fr) min(25rem, 45vw);
     grid-template-areas: 'titre titre' 'consigne .' '. .' 'sous-titres cartouche' 'repliques cartouche';
@@ -468,9 +677,19 @@ dialog button {
     font-size: 1.375rem;
   }
 
+  /* Démonté, sa tête monte en haut à gauche : l'aide passe au-dessus du cartouche */
+  [data-mode='3d'][data-demonte='true'] #consigne {
+    grid-column: 2;
+  }
+
+  /* Pendant la visite et le jeu, les phrases s'effacent : le rover descend prendre leur place */
+  [data-panneau]:not([data-panneau='']) #sous-titres {
+    grid-row-end: repliques;
+  }
+
   #repliques {
     margin: 0;
-    padding: 0;
+    padding-left: 0;
   }
 }
 
@@ -488,7 +707,17 @@ dialog button {
     position: absolute;
     top: 1.75rem;
     right: 2rem;
+    max-width: 24rem;
+    margin: 0;
     font-size: 0.9375rem;
+    text-wrap: pretty;
+  }
+}
+
+/* Petit téléphone : une seule rangée de phrases, pour laisser de la place au rover */
+@media (max-height: 43rem) {
+  #repliques {
+    grid-template-rows: auto;
   }
 }
 
@@ -497,6 +726,12 @@ dialog button {
   #interface {
     gap: 0.5rem 1rem;
     padding-block: 0.75rem;
+  }
+
+  @media (orientation: landscape) and (min-width: 35rem) {
+    #interface {
+      grid-template-columns: minmax(0, 1fr) max(18rem, 36vw);
+    }
   }
 
   h1 {
@@ -525,15 +760,37 @@ dialog button {
 
   header p:not(#signature),
   #credit,
-  #credits {
+  #credits,
+  #interface:not([data-envoi='true']) #releves,
+  #releves div:not(:last-child) {
     display: none;
+  }
+
+  /* Un message en route : son compte à rebours est la seule case qui reste */
+  #releves div:last-child {
+    border: 0;
+  }
+}
+
+/* Texte agrandi à 400 % : tout ne tient plus, alors ça défile */
+@media (max-height: 20rem) {
+  #interface {
+    overflow-y: auto;
+  }
+
+  #cartouche,
+  #repliques {
+    min-height: min-content; /* sinon la grille les écrase au lieu de déborder */
   }
 }
 
 /* Assez large pour deux rangées, sans cacher les roues */
 @media (min-width: 83rem) {
   #repliques {
+    display: flex;
     flex-wrap: wrap;
-    max-width: 56rem; /* deux rangées pleines, plutôt qu'une phrase seule en dessous */
+    max-width: 56rem; /* des rangées pleines, plutôt qu'une phrase seule en dessous */
+    padding: 0;
+    mask-image: none;
   }
 }

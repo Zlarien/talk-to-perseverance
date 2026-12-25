@@ -1,0 +1,90 @@
+/* Ce que les deux pages partagent : la police, les couleurs, et le choix du niveau */
+
+@import '@fontsource/b612/latin-400.css';
+@import '@fontsource/b612/latin-700.css';
+
+:root {
+  --encre: #1b2328;
+  --plaque: #fbfcfc;
+  --trait: #c9d0d4;
+  --bande: rgb(27 35 40 / 0.88); /* le fond d'un sous-titre : lisible sur le sol comme sur le ciel */
+  --crepuscule: #1b5c92; /* sur Mars, le ciel est bleu autour du soleil couchant */
+  --hors-champ: #ffe14d; /* sous-titres français : une voix hors champ s'écrit en jaune. Ici, la tienne */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--encre);
+  font: 400 1rem/1.45 B612, system-ui, sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+::selection {
+  background: var(--crepuscule);
+  color: #fff;
+}
+
+/* « Explique-moi comme à un débutant » : la question et le bouton choisi font une phrase */
+#niveaux {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0 0.875rem 0.75rem calc(0.875rem + 1.5px);
+}
+
+#niveaux-titre {
+  grid-column: 1 / -1;
+  margin-left: -1.5px;
+  padding: 0.4rem 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+#niveaux label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  margin-left: -1.5px;
+  border: 1.5px solid var(--encre);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+#niveaux input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  #niveaux label:hover {
+    background: #e6eef4;
+  }
+}
+
+#niveaux label:has(:checked) {
+  background: var(--encre);
+  color: #fff;
+}
+
+#niveaux label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid #2a84d2;
+}

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Parle à Perseverance : le rover de la NASA, en 3D et chez toi</title>
-    <meta name="description" content="Le rover Perseverance te répond à voix haute, se démonte en 17 pièces et se pose dans ton salon en réalité augmentée. Projet étudiant, sans lien avec la NASA." />
+    <meta name="description" content="Un robot gros comme une voiture, envoyé sur Mars par la NASA. Il t’explique tout à voix haute, tu le démontes, tu le remontes, et tu le poses dans ton salon. Projet étudiant, sans lien avec la NASA." />
     <meta name="author" content="Mohamed-Zayim Ahamada Soilihi" />
     <meta name="theme-color" content="#9b8a78" />
     <link rel="canonical" href="%VITE_SITE%/" />
@@ -15,7 +15,7 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:url" content="%VITE_SITE%/" />
     <meta property="og:title" content="Parle à Perseverance" />
-    <meta property="og:description" content="Le rover de la NASA te répond, se démonte, et se pose dans ton salon." />
+    <meta property="og:description" content="Le robot de la NASA t’explique tout à voix haute. Démonte-le, remonte-le contre la montre, pose-le dans ton salon." />
     <meta property="og:image" content="%VITE_SITE%/apercu.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -31,13 +31,13 @@
   <body>
     <canvas id="scene" tabindex="0" role="img" aria-label="Le rover Perseverance en 3D sur le sol de Mars. Au clavier, les flèches le font tourner, plus et moins le rapprochent et l’éloignent."></canvas>
 
-    <div id="interface" data-mode="3d" data-fiche="" data-demonte="false">
+    <div id="interface" data-mode="3d" data-fiche="" data-demonte="false" data-panneau="">
       <header>
         <h1>Parle à Perseverance</h1>
-        <p>Le rover de la NASA te répond, se démonte, et&nbsp;se&nbsp;pose dans ton salon.</p>
+        <p>Un robot gros comme une voiture, que la NASA a envoyé sur Mars. Monte le son, touche une phrase&nbsp;: il&nbsp;te&nbsp;répond.</p>
         <p id="signature">
-          Par <a href="https://portfolio.buildaitoday.dev" target="_blank" rel="noopener">Mohamed-Zayim Ahamada Soilihi</a>,
-          <a href="https://github.com/Zlarien/talk-to-perseverance" target="_blank" rel="noopener">code sur GitHub</a>
+          Projet étudiant de <button id="qui" type="button">Mohamed-Zayim Ahamada Soilihi</button>, sans lien avec la&nbsp;NASA.
+          Je&nbsp;cherche un stage de 3&nbsp;mois dès avril&nbsp;2027. <a href="/pourquoi">Pourquoi ce projet&nbsp;?</a>
         </p>
       </header>
 
@@ -49,7 +49,7 @@
         <button id="quitter" type="button">Quitter</button>
       </div>
 
-      <div id="sous-titres">
+      <div id="sous-titres" role="group" aria-label="Sous-titres">
         <p class="toi"><span id="texte-toi"></span></p>
         <p class="rover"><span id="texte-rover"></span></p>
       </div>
@@ -60,32 +60,69 @@
         <div class="fiche" id="fiche-piece">
           <h2 id="nom">Perseverance</h2>
           <span id="echelle"></span>
-          <p id="fait">3&nbsp;m de long, 2,7&nbsp;m de large, 2,2&nbsp;m de haut, 1&nbsp;025&nbsp;kg. Arrivé sur Mars le 18&nbsp;février 2021.</p>
-          <p id="credit"><a id="source" target="_blank" rel="noopener">Lu sur le site de la NASA</a></p>
+          <p id="fait">Je cherche les traces d’une vie très ancienne, au fond d’un lac disparu depuis longtemps.</p>
+          <dl id="savoir" hidden>
+            <div><dt>D’où ça vient&nbsp;?</dt><dd id="origine"></dd></div>
+            <div id="sur-terre"><dt>Et sur Terre&nbsp;?</dt><dd id="terre"></dd></div>
+          </dl>
+          <p id="credit"></p>
+        </div>
+
+        <div class="fiche" id="fiche-auteur" hidden>
+          <h2>Mohamed-Zayim Ahamada Soilihi</h2>
+          <p>
+            Je suis en troisième année d’informatique à l’Université d’Évry Paris-Saclay, et étudiant à 42 Paris. Je cherche un stage de 3 mois en développement informatique, en Île-de-France, dès la mi-avril 2027.
+          </p>
+          <p class="liens">
+            <a href="mailto:mohamed@buildaitoday.dev?subject=Le%20rover%20Perseverance">Écrire</a>
+            <a href="https://portfolio.buildaitoday.dev/cv.pdf" target="_blank" rel="noopener">CV</a>
+            <a href="https://www.linkedin.com/in/mo-zayim-aha" target="_blank" rel="noopener">LinkedIn</a>
+            <a href="https://portfolio.buildaitoday.dev" target="_blank" rel="noopener">Portfolio</a>
+            <a href="https://github.com/Zlarien/talk-to-perseverance" target="_blank" rel="noopener">Code</a>
+          </p>
+          <p>
+            Ici, l’idée, le choix du rover et les essais sur un vrai téléphone sont de moi. Le code est écrit avec Claude Code. Pour lire mon code à moi : <a href="https://github.com/Zlarien/42ParisPiscineAout2026" target="_blank" rel="noopener">mes 71 exercices de la Piscine de 42</a>, en C.
+          </p>
           <details id="credits">
-            <summary>Projet étudiant, sans lien avec la NASA. Crédits</summary>
+            <summary>Crédits</summary>
             Modèle 3D : NASA/JPL-Caltech. Photo de Mars, retouchée et complétée en miroir : NASA/JPL-Caltech/MSSS/ASU.
             <a href="https://www.nasa.gov/sounds-from-beyond/" target="_blank" rel="noopener">Son du laser</a>, extrait au volume augmenté :
             NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaero. Voix du rover : de synthèse. <a href="/licences.txt" target="_blank">Licences du code</a>.
           </details>
         </div>
-        <div class="fiche" id="fiche-auteur" hidden>
-          <h2>Mohamed-Zayim Ahamada Soilihi</h2>
-          <p>
-            L3 informatique à l’Université d’Évry Paris-Saclay, étudiant à 42 Paris. Je cherche un stage de 3 mois dès avril 2027.
-          </p>
-          <p>Les réponses du rover sont enregistrées. Chez moi, il écoute vraiment : demande-moi une démonstration.</p>
-          <p class="liens">
-            <a href="mailto:mohamed@buildaitoday.dev?subject=Le%20rover%20Perseverance">Écrire</a>
-            <a href="https://portfolio.buildaitoday.dev" target="_blank" rel="noopener">Portfolio</a>
-            <a href="https://www.linkedin.com/in/mo-zayim-aha" target="_blank" rel="noopener">LinkedIn</a>
-          </p>
+
+        <div id="niveaux" role="radiogroup" aria-labelledby="niveaux-titre">
+          <p id="niveaux-titre">Explique-moi comme à un</p>
+          <label><input type="radio" name="niveau" value="simple" />Débutant</label>
+          <label><input type="radio" name="niveau" value="precis" />Curieux</label>
+          <label><input type="radio" name="niveau" value="expert" />Expert</label>
         </div>
-        <label class="choix">
-          <span>Voir une pièce</span>
+
+        <!-- La visite, le jeu et son résultat : un seul panneau, rempli par src/parcours.ts -->
+        <div id="panneau" role="group" aria-labelledby="panneau-titre" aria-describedby="panneau-texte">
+          <div class="fiche">
+            <h2 id="panneau-titre"></h2>
+            <span id="panneau-temps"></span>
+            <progress id="panneau-part" max="1" value="0" aria-labelledby="panneau-titre"></progress>
+            <p id="panneau-texte"></p>
+            <p id="panneau-mot" role="status"></p>
+          </div>
+          <div class="commandes" id="panneau-boutons"></div>
+        </div>
+
+        <!-- Calculé dans la page, sans rien demander à personne : src/mars.ts -->
+        <dl id="releves" aria-label="Sur Mars, en ce moment">
+          <div><dt>Jour sur Mars</dt><dd id="sol"></dd></div>
+          <div><dt>Heure là-bas</dt><dd id="heure"></dd></div>
+          <div><dt id="trajet-titre"></dt><dd id="trajet"></dd></div>
+        </dl>
+
+        <form class="choix" id="choisir">
+          <label id="choix-titre" for="choix">Voir une pièce</label>
           <select id="choix" disabled><option value="">Choisir</option></select>
-        </label>
-        <div class="commandes">
+          <button id="repondre" hidden>Répondre</button>
+        </form>
+        <div class="commandes" id="commandes">
           <button id="micro" type="button" disabled hidden>Parler</button>
           <button id="demonter" type="button" disabled>Démonter</button>
           <button id="taille" type="button" disabled>Taille réelle</button>
@@ -100,7 +137,10 @@
       <h2 id="poser-titre">Pose le rover chez toi</h2>
       <p id="poser-texte"></p>
       <div id="qr"></div>
-      <button id="fermer" type="button">Fermer</button>
+      <div class="deux">
+        <button id="fermer" type="button">Fermer</button>
+        <button id="ouvrir" type="button" hidden>C’est parti</button>
+      </div>
     </dialog>
 
     <!-- Pour l'iPhone : un lien rel="ar" autour d'une image ouvre la réalité augmentée d'Apple -->

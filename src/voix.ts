@@ -1,16 +1,27 @@
 // La voix du rover : les réponses enregistrées, et la conversation en direct (micro vers Gemini Live, voix en retour, actions).
 import type { LiveServerMessage, Session } from '@google/genai';
 import { CONFIG, MODELE, VERSION_API } from './personnage.ts';
-import type { Replique } from './repliques.ts';
+import type { Dit } from './repliques.ts';
 
 export type EtatVoix = 'fermee' | 'connexion' | 'ouverte';
 export type Qui = 'toi' | 'rover';
 
 interface Options {
   code: string;
+  /** Il va parler : ce qui écoute se ferme, sinon il s'entend lui-même. */
+  surRecit: () => void;
   surEtat: (etat: EtatVoix, message?: string) => void;
   surTexte: (qui: Qui, texte: string) => void;
   agir: (nom: string, args: Record<string, unknown>) => Record<string, unknown>;
+}
+
+interface Recit {
+  /** Ce que tu viens de dire, en jaune au-dessus. */
+  question?: string;
+  /** Le texte est déjà écrit sur une fiche : pas de sous-titre. */
+  muet?: boolean;
+  /** Le sous-titre attend la suite au lieu de s'effacer. */
+  reste?: boolean;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -24,7 +35,7 @@ class Refus extends Error {}
 
 const enBase64 = (octets: Uint8Array) => btoa(String.fromCharCode(...octets));
 
-export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
+export function creerVoix({ code, surEtat, surTexte, surRecit, agir }: Options) {
   let audio: AudioContext | null = null;
   let flux: MediaStream | null = null;
   let session: Session | null = null;
@@ -34,6 +45,7 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
   let niveauMicro = 0;
   let prochain = 0; // l'heure à laquelle le prochain morceau de voix doit partir
   let tour = 0; // la dernière réplique demandée : une plus ancienne, encore en chargement, se tait
+  let recite = false;
   const enCours = new Set<AudioBufferSourceNode>();
   const textes = { toi: '', rover: '' };
   const fini = { toi: true, rover: true };
@@ -71,9 +83,9 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
   }
 
   /** À appeler dans la foulée d'un clic : sinon les navigateurs refusent le son. */
-  function preparer() {
+  function preparer(type = etat === 'fermee' ? 'playback' : 'play-and-record') {
     // Sur iPhone : « playback » le fait entendre même quand le téléphone est en silencieux, comme une vidéo.
-    if ('audioSession' in navigator) (navigator.audioSession as { type: string }).type = etat === 'fermee' ? 'playback' : 'play-and-record';
+    if ('audioSession' in navigator) (navigator.audioSession as { type: string }).type = type; // « auto » pour écouter : en « playback », WebKit refuse le micro
     if (!audio) {
       audio = new AudioContext();
       analyseur = new AnalyserNode(audio); // écoute 43 ms à la fois : plus qu'une image, aucun tir de laser ne passe entre deux
@@ -93,6 +105,7 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
     prochain += tampon.duration;
     enCours.add(source);
     source.onended = () => enCours.delete(source);
+    return source;
   }
 
   function jouer(base64: string) {
@@ -105,17 +118,20 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
 
   function taire() {
     tour++;
+    recite = false;
     for (const source of enCours) source.stop();
     enCours.clear();
     prochain = 0;
   }
 
-  /** Une réponse enregistrée, avec les mêmes sous-titres et le même œil qu'en direct. Sans le son, il reste le texte. */
-  async function reciter({ id, question, reponse }: Replique) {
+  /** Une réponse enregistrée, avec les mêmes sous-titres et le même œil qu'en direct. Rend « vrai » s'il est allé au bout sans être coupé. */
+  async function reciter({ id, reponse }: Dit, { question, muet, reste }: Recit = {}) {
+    surRecit();
     taire();
     effacer();
+    recite = true;
     if (question) ecrire('toi', question);
-    ecrire('rover', reponse); // tout de suite : le son peut tarder, ou manquer
+    if (!muet) ecrire('rover', reponse); // tout de suite : le son peut tarder, ou manquer
     const moi = tour;
     const charger = async () => {
       const contexte = preparer();
@@ -123,9 +139,14 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
       return { contexte, tampon: await contexte.decodeAudioData(octets) };
     };
     const son = await charger().catch(() => null);
-    if (moi !== tour) return;
-    if (son) programmer(son.contexte, son.tampon);
-    finir(son ? 0 : reponse.length * 60);
+    if (moi !== tour) return false;
+    const source = son && programmer(son.contexte, son.tampon);
+    const lecture = reponse.length * 60; // sans le son, le temps de lire
+    if (!muet && !reste) finir(source ? 0 : lecture);
+    await new Promise((suite) => (source ? source.addEventListener('ended', suite) : setTimeout(suite, lecture)));
+    if (moi !== tour) return false;
+    recite = false;
+    return true;
   }
 
   function recevoir(m: LiveServerMessage) {
@@ -250,7 +271,7 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
     },
     /** Vrai quand c'est le rover qui raconte : en direct, ou en réponse à une phrase. */
     get raconte() {
-      return etat === 'ouverte' || !fini.toi;
+      return etat === 'ouverte' || recite;
     },
     /** De 0 à 1 : ce que ton micro capte. */
     get niveauMicro() {
@@ -264,3 +285,5 @@ export function creerVoix({ code, surEtat, surTexte, agir }: Options) {
     },
   };
 }
+
+export type Voix = ReturnType<typeof creerVoix>;

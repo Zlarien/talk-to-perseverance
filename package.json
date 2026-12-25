@@ -17,7 +17,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit && node tests/pieces.check.mjs && node tests/repliques.check.mjs && node tests/ar.check.mjs && node tests/jeton.check.mjs",
+    "check": "tsc --noEmit && node tests/pieces.check.mjs && node tests/repliques.check.mjs && node tests/jeu.check.mjs && node tests/mars.check.mjs && node tests/ar.check.mjs && node tests/jeton.check.mjs",
     "voix": "node --env-file=.env tests/voix.check.mjs",
     "enregistrer": "node --env-file=.env outils/enregistrer.mjs",
     "telephone": "npm run build && node outils/telephone.mjs"

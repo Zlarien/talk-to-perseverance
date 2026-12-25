@@ -22,6 +22,8 @@ export interface PieceVivante {
   materiaux: THREE.MeshStandardMaterial[];
   voile: number;
   eclat: number;
+  /** Déjà remise à sa place, pendant que les autres flottent encore. */
+  posee: boolean;
 }
 
 /** Rend la main au navigateur entre deux étapes lourdes : il peut peindre, et réagir. */
@@ -64,7 +66,7 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
     });
     const ecart = new THREE.Vector3(...p.ecart);
     const accroche = p.accroche ? new THREE.Vector3(...p.accroche).sub(centre) : new THREE.Vector3();
-    return { id: p.id, groupe, centre, ecart, boite, accroche, materiaux: [...copies.values()], voile: 0, eclat: 0 };
+    return { id: p.id, groupe, centre, ecart, boite, accroche, materiaux: [...copies.values()], voile: 0, eclat: 0, posee: false };
   });
 
   // L'objectif de SuperCam a son propre matériau : c'est l'œil qui s'allume quand le rover parle.
@@ -98,6 +100,10 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
   let placer = () => {}; // met la vitrine à mi-chemin entre la caméra et le rover
   const pas = new THREE.Vector3(); // ce dont la vitrine a bougé depuis l'image précédente
   let lueur = 0; // celle de l'œil : elle s'éteint en douceur après chaque son
+  let hochement = 0; // en secondes : la tête dit oui, ou non, jusqu'à zéro
+  let oui = true;
+  let designee: string | null = null; // celle qu'il faut trouver, quand tu cales
+  let horloge = 0;
 
   const v = new THREE.Vector3();
   const dernierSol = new THREE.Vector3();
@@ -126,6 +132,8 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
     soleil.shadow.needsUpdate = true;
   }
 
+  const posee = (id: string) => pieces.find((p) => p.id === id)!.posee;
+
   function voiler(p: PieceVivante, voile: number, eclat: number) {
     p.voile = voile;
     p.eclat = eclat;
@@ -150,18 +158,41 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
     get montree() {
       return montree;
     },
+    get designee() {
+      return designee;
+    },
     get echelle() {
       return echelle;
     },
     /** Les pièces à nommer à l'écran, la plus importante d'abord. */
     get aNommer(): string[] {
       if (montree) return [montree];
-      return demonte ? PIECES.map((p) => p.id).filter((id) => id !== 'microphones') : []; // 1 cm : invisible à cette distance
+      return demonte ? PIECES.map((p) => p.id).filter((id) => id !== 'microphones' && !posee(id)) : []; // 1 cm : invisible à cette distance
     },
 
     demonter(ouvert: boolean) {
-      montree = null;
+      montree = designee = null;
       demonte = ouvert;
+      if (ouvert) for (const p of pieces) p.posee = false; // en se refermant, celles qui sont en place n'en bougent plus
+    },
+
+    /** Remet une seule pièce à sa place, d'un coup sec. */
+    reposer(id: string) {
+      montree = designee = null;
+      const p = pieces.find((x) => x.id === id)!;
+      p.posee = true;
+      p.eclat = 1;
+    },
+
+    /** Fait luire une pièce, jusqu'à ce qu'elle soit trouvée. */
+    designer(id: string) {
+      designee = id;
+    },
+
+    /** La tête dit oui, ou non. */
+    hocher(accord: boolean) {
+      oui = accord;
+      hochement = 0.7;
     },
 
     /** Isole une pièce. Petite, elle vient devant toi avec celles qui l'entourent ; grande, elle s'allume à sa place. `vise` : la hauteur du centre de l'image. */
@@ -230,10 +261,14 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       if (ouverture) for (const p of pieces) p.groupe.position.copy(p.centre).add(p.ecart);
     },
 
-    toucher(rayon: THREE.Raycaster): string | null {
-      let objet: THREE.Object3D | null = rayon.intersectObjects(pieces.filter((p) => p.voile < 0.5).map((p) => p.groupe))[0]?.object ?? null;
+    /** Les pièces sous ton doigt, la plus probable d'abord. `marge` : ce qu'on pardonne à un doigt, en mètres par mètre de distance. */
+    toucher(rayon: THREE.Raycaster, marge: number): string[] {
+      const visibles = pieces.filter((p) => p.voile < 0.5);
+      let objet: THREE.Object3D | null = rayon.intersectObjects(visibles.map((p) => p.groupe))[0]?.object ?? null;
       while (objet && !pieces.some((p) => p.groupe === objet)) objet = objet.parent;
-      return objet?.name ?? null;
+      const ecart = (p: PieceVivante) => rayon.ray.distanceToPoint(p.groupe.localToWorld(v.copy(p.accroche))) / v.distanceTo(rayon.ray.origin);
+      const proches = visibles.map((p) => ({ id: p.id, ecart: ecart(p) })).filter((p) => p.ecart < marge).sort((a, b) => a.ecart - b.ecart);
+      return [...new Set([...(objet ? [objet.name] : []), ...proches.map((p) => p.id)])];
     },
 
     /** `regarde` : le point que la tête regarde. `voix` : la force de la voix, de 0 à 1, qui allume l'œil. */
@@ -255,9 +290,14 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       const lacet = THREE.MathUtils.clamp(Math.atan2(x, z), -2.4, 2.4);
       const tangage = THREE.MathUtils.clamp(Math.atan2(y, Math.hypot(x, z)), -0.5, 0.6);
       const libre = 1 - Math.min(1, ouverture * 2);
-      regard.setFromEuler(angles.set(-tangage * libre, lacet * libre, 0));
+      hochement = Math.max(0, hochement - dt);
+      const signe = calme ? 0 : 0.22 * Math.sin(hochement * 18) * Math.min(1, hochement * 3);
+      regard.setFromEuler(angles.set(-tangage * libre + (oui ? signe : 0), lacet * libre + (oui ? 0 : signe), 0));
 
-      if (!calme) temps += dt;
+      if (!calme) {
+        temps += dt;
+        horloge += dt;
+      }
       lueur = Math.max(voix, lueur * 2 ** (-dt / 0.06));
       let mouvement = Math.max(ancrage.position.distanceToSquared(dernierSol), (ancrage.rotation.y - dernierCap) ** 2);
       // Dans la vue 3D, la pièce montrée reste devant la caméra : tu la fais tourner au doigt. Chez toi, elle reste en place : tu tournes autour.
@@ -267,6 +307,8 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
 
       for (const p of pieces) {
         const enVitrine = montree !== null && !vitrine.enPlace && ensemble.includes(p.id);
+        const ecart = p.posee ? 0 : ouverture;
+        let vitesse = k;
         let taille = 1;
         p.groupe.traverse((o) => (o.castShadow = !enVitrine)); // une pièce qui flotte ferait au sol une ombre coupée
         if (enVitrine) {
@@ -275,19 +317,21 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
           taille = vitrine.taille;
           cible.copy(p.centre).sub(pivot).multiplyScalar(taille).applyQuaternion(rotation).add(vitrine.position);
         } else if (TETE.includes(p.id)) {
+          if (calme) vitesse = 1; // mouvement réduit : la tête te fait face d'un coup
           rotation.copy(regard);
-          cible.copy(p.centre).sub(COU).applyQuaternion(rotation).add(COU).addScaledVector(p.ecart, ouverture);
+          cible.copy(p.centre).sub(COU).applyQuaternion(rotation).add(COU).addScaledVector(p.ecart, ecart);
         } else {
           rotation.identity();
-          cible.copy(p.centre).addScaledVector(p.ecart, ouverture);
+          cible.copy(p.centre).addScaledVector(p.ecart, ecart);
         }
+        if (p.posee && demonte) vitesse = 1 - 2 ** (-dt / 0.04); // elle claque en place, sans traîner
         if (!enVitrine) mouvement = Math.max(mouvement, p.groupe.position.distanceToSquared(cible));
-        p.groupe.position.lerp(cible, k);
-        p.groupe.quaternion.slerp(rotation, k);
+        p.groupe.position.lerp(cible, vitesse);
+        p.groupe.quaternion.slerp(rotation, vitesse);
         p.groupe.scale.setScalar(p.groupe.scale.x + (taille - p.groupe.scale.x) * k);
 
         const voile = montree && !ensemble.includes(p.id) ? 1 : 0;
-        const eclat = p.id === montree ? 0.05 : 0;
+        const eclat = p.id === montree ? 0.05 : p.id === designee ? 0.5 + 0.4 * Math.sin(horloge * 5) : 0;
         const nouveauVoile = Math.abs(p.voile - voile) < 0.005 ? voile : p.voile + (voile - p.voile) * k;
         const nouvelEclat = Math.abs(p.eclat - eclat) < 0.005 ? eclat : p.eclat + (eclat - p.eclat) * kEclat;
         if (nouveauVoile !== p.voile || nouvelEclat !== p.eclat) voiler(p, nouveauVoile, nouvelEclat);

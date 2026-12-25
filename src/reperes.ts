@@ -1,7 +1,7 @@
 // Les repères d'une vue éclatée : un point sur la pièce, un trait, et une plaque rangée en colonne sur le côté.
 // Dessinés dans la scène 3D plutôt qu'en HTML, pour rester collés aux pièces quand le téléphone bouge.
 import * as THREE from 'three';
-import { PIECES } from './pieces.ts';
+import { type Niveau, nommer, PIECES } from './pieces.ts';
 import type { PieceVivante } from './rover.ts';
 
 // Tout est en pixels CSS, quelle que soit la distance.
@@ -14,7 +14,7 @@ const HAUT = new THREE.Vector3(0, 1, 0);
 
 const dessus = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
 
-function creerPlaque(texte: string) {
+function dessiner(texte: string) {
   const toile = document.createElement('canvas');
   const c = toile.getContext('2d')!;
   const police = '700 42px B612, sans-serif';
@@ -29,12 +29,10 @@ function creerPlaque(texte: string) {
   c.fillText(texte, 22, 41);
   const map = new THREE.CanvasTexture(toile);
   map.colorSpace = THREE.SRGBColorSpace;
-  const plaque = new THREE.Sprite(new THREE.SpriteMaterial({ map, sizeAttenuation: false, ...dessus }));
-  plaque.renderOrder = 12;
-  return { plaque, largeur: (PLAQUE * toile.width) / toile.height };
+  return { map, largeur: (PLAQUE * toile.width) / toile.height };
 }
 
-export async function creerReperes(pieces: PieceVivante[]) {
+export async function creerReperes(pieces: PieceVivante[], niveau: Niveau) {
   await document.fonts.load('700 42px B612').catch(() => {}); // polices bloquées : celle du système la remplace
   const groupe = new THREE.Group();
   const matiere = new THREE.MeshBasicMaterial({ color: '#fbfcfc', ...dessus });
@@ -47,7 +45,9 @@ export async function creerReperes(pieces: PieceVivante[]) {
     trait.renderOrder = 10;
     point.renderOrder = 11;
     const tout = new THREE.Group();
-    const { plaque, largeur } = creerPlaque(p.nom);
+    const { map, largeur } = dessiner(nommer(p, niveau));
+    const plaque = new THREE.Sprite(new THREE.SpriteMaterial({ map, sizeAttenuation: false, ...dessus }));
+    plaque.renderOrder = 12;
     tout.add(trait, point, plaque);
     tout.visible = false;
     groupe.add(tout);
@@ -61,42 +61,66 @@ export async function creerReperes(pieces: PieceVivante[]) {
   const droite = new THREE.Vector3();
   const haut = new THREE.Vector3();
 
+  /** Où tombe l'accroche à l'écran, en pixels depuis son centre. Faux si elle est derrière toi. */
+  function situer(r: (typeof reperes)[number], camera: THREE.PerspectiveCamera) {
+    const p = camera.projectionMatrix.elements;
+    r.ancre.copy(r.piece.accroche).applyMatrix4(r.piece.groupe.matrixWorld);
+    vue.copy(r.ancre).applyMatrix4(camera.matrixWorldInverse);
+    r.u = (-vue.z * 2) / (p[5] * innerHeight);
+    // Le centre de l'écran n'est pas toujours dans l'axe de la caméra.
+    r.x = vue.x / r.u - (p[8] * innerWidth) / 2;
+    r.y = vue.y / r.u - (p[9] * innerHeight) / 2;
+    return vue.z < 0;
+  }
+  const corps = reperes.find((r) => r.piece.id === 'corps')!;
+
   return {
     groupe,
-    /** `ids` : les pièces à nommer. `k` : la part du chemin parcourue à cette image, pour que les plaques glissent. */
-    suivre(camera: THREE.PerspectiveCamera, ids: string[], k: number) {
-      const p = camera.projectionMatrix.elements;
-      const pixel = 2 / (p[5] * innerHeight); // un pixel CSS, vu à un mètre
+    /** Récrit toutes les plaques, au niveau choisi. */
+    nommer(niveau: Niveau) {
+      for (const [i, r] of reperes.entries()) {
+        const { map, largeur } = dessiner(nommer(PIECES[i], niveau));
+        r.plaque.material.map!.dispose();
+        r.plaque.material.map = map;
+        r.largeur = largeur;
+      }
+    },
+    /** La pièce dont on a touché la plaque. Au doigt, on vise mal : 3 pixels de marge, la moitié de ce qui sépare deux plaques. */
+    toucher(rayon: THREE.Raycaster, camera: THREE.Camera): string | null {
+      const { x, y } = rayon.ray.at(1, vue).project(camera);
+      const touche = reperes.find((r) => {
+        const loin = ((x * innerWidth) / 2 - r.x - r.dx) * r.cote;
+        return r.tout.visible && loin > -3 && loin < r.largeur + 3 && Math.abs((y * innerHeight) / 2 - r.y - r.dy) < PLAQUE / 2 + 3;
+      });
+      return touche?.piece.id ?? null;
+    },
+    /** `ids` : les pièces à nommer. `k` : la part du chemin parcourue à cette image, pour que les plaques glissent. `cache` : la largeur prise à droite par le cartouche, en pixels. */
+    suivre(camera: THREE.PerspectiveCamera, ids: string[], k: number, cache: number) {
+      const pixel = 2 / (camera.projectionMatrix.elements[5] * innerHeight); // un pixel CSS, vu à un mètre
       droite.setFromMatrixColumn(camera.matrixWorld, 0);
       haut.setFromMatrixColumn(camera.matrixWorld, 1);
 
+      const axe = situer(corps, camera) ? corps.x : 0; // les plaques se partagent de part et d'autre du corps, pas de l'écran
       const vus = reperes.filter((r) => {
         r.nouveau = !r.tout.visible;
         r.tout.visible = false;
-        if (!ids.includes(r.piece.id)) return false;
-        r.ancre.copy(r.piece.accroche).applyMatrix4(r.piece.groupe.matrixWorld);
-        vue.copy(r.ancre).applyMatrix4(camera.matrixWorldInverse);
-        if (vue.z >= 0) return false; // derrière toi
-        r.u = -vue.z * pixel;
-        // Depuis le centre de l'écran, qui n'est pas toujours dans l'axe de la caméra.
-        r.x = vue.x / r.u - (p[8] * innerWidth) / 2;
-        r.y = vue.y / r.u - (p[9] * innerHeight) / 2;
+        if (!ids.includes(r.piece.id) || !situer(r, camera)) return false;
         if (Math.abs(r.x) > innerWidth / 2 || Math.abs(r.y) > innerHeight / 2) return false;
         // La zone morte évite qu'une plaque saute d'un côté à l'autre quand sa pièce est au milieu.
-        if (r.nouveau || Math.abs(r.x) > 14) r.cote = Math.sign(r.x) || 1;
+        if (r.nouveau || Math.abs(r.x - axe) > 14) r.cote = Math.sign(r.x - axe) || 1;
         return (r.tout.visible = true);
       });
 
       for (const cote of [-1, 1]) {
         const colonne = vus.filter((r) => r.cote === cote).sort((a, b) => b.y - a.y);
-        const bord = Math.max(...colonne.map((r) => r.x * cote)) + MARGE;
+        const bord = Math.max(...colonne.map((r) => r.x * cote)) + MARGE; // peut être négatif : le rover est tout entier d'un côté de l'écran
         // Chaque plaque descend juste assez pour ne pas toucher la précédente, puis la colonne se recentre.
         const hauteurs: number[] = [];
         for (const r of colonne) hauteurs.push(Math.min(r.y, (hauteurs.at(-1) ?? Infinity) - PLAQUE - INTERLIGNE));
         const recentrage = colonne.reduce((s, r, i) => s + r.y - hauteurs[i], 0) / colonne.length;
 
         colonne.forEach((r, i) => {
-          const dx = cote * Math.min(bord, innerWidth / 2 - r.largeur - 8) - r.x;
+          const dx = cote * Math.min(bord, innerWidth / 2 - (cote > 0 ? cache : 0) - r.largeur - 8) - r.x;
           const dy = hauteurs[i] + recentrage - r.y;
           r.dx += (dx - r.dx) * (r.nouveau ? 1 : k);
           r.dy += (dy - r.dy) * (r.nouveau ? 1 : k);
