@@ -1,0 +1,686 @@
+@import './charte.css';
+
+/* Un plan : le dessin sur fond bleu, puis un cartouche blanc dont chaque case répond à une question */
+
+body {
+  background: var(--crepuscule);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+h1 {
+  font-size: clamp(2.125rem, 1.25rem + 4vw, 4rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+h3 {
+  margin: 0;
+  font-size: inherit;
+}
+
+p {
+  max-width: 36rem;
+  text-wrap: pretty;
+}
+
+p + p {
+  margin-top: 0.75em;
+}
+
+.lu {
+  font-size: 0.9375rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--hors-champ);
+  outline-offset: 3px;
+}
+
+#feuille > :not(footer, .extrait) :focus-visible {
+  outline-color: var(--crepuscule);
+}
+
+/* --- Le plan --- */
+
+#plan {
+  padding-inline: 1.25rem;
+  overflow-x: clip;
+  color: #fff;
+}
+
+#plan ::selection,
+footer ::selection {
+  background: var(--hors-champ);
+  color: var(--encre);
+}
+
+#plan > header {
+  padding-block: max(1.5rem, env(safe-area-inset-top)) 1.75rem;
+}
+
+#plan > header > p {
+  margin-top: 1rem;
+}
+
+#plan .signature {
+  font-size: 0.9375rem;
+}
+
+#plan > section {
+  padding-block: 2rem 3rem;
+}
+
+#plan h2 {
+  margin-bottom: 0.875rem;
+}
+
+.appels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.appels > * {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0.25rem 1.125rem;
+  border: 1.5px solid currentcolor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Jaune : la couleur de ta voix, sur les deux pages */
+.appels .parler {
+  border-color: var(--hors-champ);
+  background: var(--hors-champ);
+  color: var(--encre);
+}
+
+/* Le niveau choisi décide du texte, sans programme */
+:root:has([value='simple']:checked) :is(.precis, .expert, .initie),
+:root:has([value='precis']:checked) :is(.simple, .expert),
+:root:has([value='expert']:checked) :is(.simple, .precis) {
+  display: none;
+}
+
+/* Le dessin reste sous tes yeux pendant que le texte défile */
+#vue {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 50svh;
+  margin-inline: -1.25rem;
+  background: var(--crepuscule);
+}
+
+#niveaux {
+  background: var(--plaque);
+  color: var(--encre);
+}
+
+#dessin {
+  position: relative;
+  justify-self: center;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1180 / 1120;
+  container-type: inline-size;
+}
+
+#rover {
+  position: absolute;
+  inset: 0;
+}
+
+#rover > * {
+  position: absolute;
+}
+
+#rover,
+#rover img {
+  transition: 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: translate, scale;
+}
+
+/* Entier, il remplit le cadre. Démonté ou près de la porte, on recule. */
+[data-vue='entier'] #rover {
+  translate: 7.9% -20.2%;
+  scale: 1.22;
+}
+
+[data-vue='eclate'] #rover {
+  translate: 1.5% 1.7%;
+}
+
+[data-vue='porte'] #rover {
+  translate: -4.4% -16%;
+  scale: 0.97;
+}
+
+[data-vue='eclate'] #rover img {
+  translate: var(--ecart);
+}
+
+/* La place de chaque calque, et son écart une fois démonté : mesurés sur le modèle */
+#rover img {
+  --ecart: 0 0;
+  height: auto;
+}
+
+.roues-loin {
+  left: 38.64%;
+  top: 64.02%;
+  width: 40.68%;
+}
+
+.suspension-loin {
+  left: 37.97%;
+  top: 55.71%;
+  width: 37.63%;
+}
+
+.generateur {
+  left: 14.66%;
+  top: 43.57%;
+  width: 23.73%;
+}
+
+.antennes {
+  left: 17.2%;
+  top: 41.79%;
+  width: 30.17%;
+}
+
+.corps {
+  left: 17.46%;
+  top: 46.52%;
+  width: 48.22%;
+}
+
+.mat {
+  left: 31.02%;
+  top: 44.55%;
+  width: 13.05%;
+}
+
+.tete {
+  left: 34.49%;
+  top: 38.12%;
+  width: 12.71%;
+}
+
+.suspension {
+  left: 7.2%;
+  top: 57.32%;
+  width: 37.46%;
+}
+
+.roues {
+  left: 3.9%;
+  top: 70.54%;
+  width: 39.66%;
+}
+
+.bras {
+  left: 55.93%;
+  top: 52.68%;
+  width: 27.29%;
+}
+
+.main {
+  left: 65.08%;
+  top: 44.29%;
+  width: 16.53%;
+}
+
+#rover :is(.suspension, .suspension-loin) {
+  --ecart: 0 -8.21cqw;
+}
+
+#rover .generateur {
+  --ecart: -9.26cqw -13.72cqw;
+}
+
+#rover .antennes {
+  --ecart: -3.91cqw -29.89cqw;
+}
+
+#rover .corps {
+  --ecart: 0 -16.52cqw;
+}
+
+#rover .mat {
+  --ecart: -4.21cqw -23.74cqw;
+}
+
+#rover .tete {
+  --ecart: -4.28cqw -34.56cqw;
+}
+
+#rover .bras {
+  --ecart: 11.17cqw -8.08cqw;
+}
+
+#rover .main {
+  --ecart: 14.53cqw -10.34cqw;
+}
+
+/* Les noms des pièces, puis les deux hauteurs à comparer */
+:is(.nom, .traits, .cote, .porte) {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+[data-vue='eclate'] :is(.nom, .traits),
+[data-vue='porte'] :is(.cote, .porte) {
+  opacity: 1;
+  transition: opacity 0.4s 0.55s;
+}
+
+.nom,
+.cote {
+  padding: 0.1em 0.45em;
+  background: var(--plaque);
+  color: var(--encre);
+  font-size: clamp(0.75rem, 2.3cqw, 1.0625rem);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Chaque nom se pose au bout de son trait : à droite, au-dessus ou en dessous */
+.nom {
+  translate: 0 -50%;
+}
+
+:is(.n-antennes, .n-generateur, .n-main, .n-suspension) {
+  translate: -50% -100%;
+}
+
+.n-tete {
+  left: 50%;
+  top: 7.5%;
+}
+
+.n-antennes {
+  left: 15.7%;
+  top: 8.2%;
+}
+
+.n-mat {
+  left: 48.3%;
+  top: 26.8%;
+}
+
+.n-generateur {
+  left: 8.5%;
+  top: 26.8%;
+}
+
+.n-corps {
+  left: 63.5%;
+  top: 26.8%;
+}
+
+.n-main {
+  left: 92%;
+  top: 29.5%;
+}
+
+.n-bras {
+  left: 91.4%;
+  top: 74.1%;
+  translate: -50%;
+}
+
+.n-suspension {
+  left: 8.5%;
+  top: 52.7%;
+}
+
+.n-roues {
+  left: 47.5%;
+  top: 92.9%;
+}
+
+:is(.porte, .traits) {
+  inset: 0;
+  overflow: visible;
+}
+
+.traits path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.porte path {
+  fill: rgb(255 255 255 / 0.08);
+  stroke: #fff;
+  stroke-width: 5;
+}
+
+.porte circle {
+  fill: #fff;
+}
+
+.c-rover {
+  left: 20%;
+  top: 30%;
+}
+
+.c-porte {
+  right: -5.5%;
+  top: 86.5%;
+}
+
+/* --- Le cartouche --- */
+
+#feuille {
+  display: grid;
+  gap: 1.5px; /* le trait entre deux cases, c'est le fond qui dépasse */
+  background: var(--encre);
+  border-block: 1.5px solid var(--encre);
+}
+
+#feuille > * {
+  margin: 0;
+  padding: 2.25rem 1.25rem 2.5rem;
+  background: var(--plaque);
+}
+
+#feuille h2 {
+  margin-bottom: 0.875rem;
+}
+
+#feuille section a {
+  color: var(--crepuscule);
+}
+
+#feuille ul {
+  margin: 0.75em 0;
+  padding-left: 1.1em;
+  max-width: 36rem;
+}
+
+#feuille li + li {
+  margin-top: 0.4em;
+}
+
+#feuille ul ::marker {
+  color: var(--crepuscule);
+}
+
+.terre ol {
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--trait);
+}
+
+.terre li {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  column-gap: 1rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--trait);
+}
+
+#feuille .terre li {
+  margin: 0;
+}
+
+.terre li > * {
+  grid-column: 2;
+}
+
+.terre time {
+  grid-column: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.terre li a {
+  justify-self: start;
+  font-size: 0.9375rem;
+}
+
+.fort {
+  font-weight: 700;
+}
+
+#feuille .extrait {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  background: var(--encre);
+  color: #fff;
+}
+
+.extrait pre {
+  margin: 0;
+  font: 0.9375rem/1.6 ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+}
+
+.extrait code {
+  font: inherit;
+}
+
+.extrait span {
+  display: block;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+}
+
+.extrait span + span {
+  margin-top: -1lh; /* le <pre> ajoute un retour à la ligne entre deux blocs : on le rattrape */
+}
+
+.extrait :is(figcaption, p) {
+  font-size: 1rem;
+}
+
+dl {
+  margin: 0;
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd {
+  margin: 0 0 0.875rem;
+}
+
+.preuves h3 {
+  margin-top: 1rem;
+}
+
+.preuves ul {
+  margin-top: 0.4rem !important;
+}
+
+#feuille footer {
+  background: var(--crepuscule);
+  color: #fff;
+}
+
+footer .appels,
+footer .liens {
+  margin-top: 1.25rem;
+}
+
+.liens {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+.liens a {
+  padding-block: 0.5rem;
+  font-weight: 700;
+}
+
+#copie:empty {
+  margin: 0; /* vide, mais toujours là : un lecteur d’écran n’annonce que ce qu’il connaissait déjà */
+}
+
+@media (hover: hover) {
+  .appels > :not(.parler):hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .appels .parler:hover {
+    border-color: #fff0a0;
+    background: #fff0a0;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Assez large, ou téléphone couché : le texte à gauche, le dessin à droite, sur toute la hauteur */
+@media (min-width: 60rem), (orientation: landscape) and (max-height: 31rem) and (min-width: 35rem) {
+  #plan {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: clamp(1.5rem, 4vw, 4rem);
+    max-width: 92rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 4rem);
+  }
+
+  #plan > :is(header, section) {
+    grid-column: 1;
+    display: grid;
+    align-content: center;
+    min-height: 88svh;
+    padding-block: 2rem;
+  }
+
+  #plan > header {
+    min-height: 100svh;
+  }
+
+  #vue {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    height: 100svh;
+    margin: 0;
+    padding-block: 1.5rem 2rem;
+  }
+
+  #niveaux {
+    justify-self: end;
+    width: min(26rem, 100%);
+    border: 1.5px solid var(--encre);
+  }
+
+  #dessin {
+    height: auto;
+    width: min(100%, (100svh - 11rem) * 1.05);
+    align-self: center;
+  }
+}
+
+@media (min-width: 60rem) {
+  #feuille {
+    grid-template-columns: repeat(12, 1fr);
+    width: calc(100% - 2 * clamp(1.25rem, 4vw, 4rem));
+    max-width: 84rem;
+    margin: 2rem auto 4rem;
+    border: 1.5px solid var(--encre);
+  }
+
+  #feuille > * {
+    padding: 3rem clamp(1.75rem, 3.4vw, 3.5rem);
+  }
+
+  .terre {
+    grid-column: 1 / -1;
+  }
+
+  :is(.machine, .extrait, .panne),
+  #feuille footer {
+    grid-column: span 6;
+  }
+
+  .auteur {
+    grid-column: span 5;
+  }
+
+  .preuves {
+    grid-column: span 7;
+  }
+
+  .terre li {
+    grid-template-columns: 5rem 11rem minmax(0, 1fr) 12rem;
+    align-items: baseline;
+  }
+
+  .terre li > * {
+    grid-column: auto;
+  }
+
+  .terre li a {
+    justify-self: end;
+  }
+}
+
+/* Téléphone couché : la hauteur manque, le dessin prend tout ce qu'il peut */
+@media (orientation: landscape) and (max-height: 31rem) and (min-width: 35rem) {
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  #vue {
+    padding-block: 0.5rem;
+  }
+
+  #niveaux {
+    padding-bottom: 0.5rem;
+  }
+
+  #niveaux-titre {
+    padding-top: 0.2rem;
+  }
+
+  #dessin {
+    width: min(100%, (100svh - 6.5rem) * 1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* Texte agrandi à 400 % : collé en haut, le dessin prendrait la moitié de l'écran */
+@media (max-height: 20rem) and (max-width: 34.99rem) {
+  #vue {
+    position: relative;
+    height: 22rem;
+  }
+}
