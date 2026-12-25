@@ -10,7 +10,11 @@ export default defineConfig({
     {
       name: 'jeton',
       configureServer: (s) => void s.middlewares.use('/api/jeton', routeJeton),
-      configurePreviewServer: (s) => void s.middlewares.use('/api/jeton', routeJeton),
+      configurePreviewServer(s) {
+        s.middlewares.use('/api/jeton', routeJeton);
+        // Vite ne connaît pas ce format, et l'iPhone n'ouvre que ce qu'on lui annonce
+        s.middlewares.use('/modeles/rover.usdz', (_, reponse, suite) => (reponse.setHeader('Content-Type', 'model/vnd.usdz+zip'), suite()));
+      },
     },
   ],
   preview: { allowedHosts: ['.trycloudflare.com'] }, // le lien temporaire de `npm run telephone`

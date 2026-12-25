@@ -373,18 +373,27 @@ async function poser() {
   }
 }
 
+const android = /Android/.test(navigator.userAgent);
+const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const lienApple = $<HTMLAnchorElement>('iphone');
+/** L'iPhone n'ouvre pas la réalité augmentée aux pages, mais il pose une maquette avec son propre outil. Safari l'annonce, les autres non : on suit la liste de <model-viewer>. */
+const outilApple = iphone && (lienApple.relList.supports('ar') || /CriOS|EdgiOS|FxiOS/.test(navigator.userAgent));
+
+function poserSurIphone() {
+  lienApple.click();
+  consigne('Le rover s’ouvre dans l’outil d’Apple. Si rien ne vient, ouvre cette page dans Safari.', 10);
+}
+
 /** Sans réalité augmentée ici : dit où elle marche. Sur un ordinateur, avec un code à scanner. */
 async function expliquer() {
-  const android = /Android/.test(navigator.userAgent);
-  const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   $('poser-texte').textContent = insecable(
     local
       ? 'Cette page tourne sur ton ordinateur. Lance « npm run telephone » pour l’ouvrir sur ton téléphone.'
       : android
         ? 'Ouvre cette page dans Chrome. Si tu y es déjà, ton téléphone n’est pas compatible avec la réalité augmentée de Google (ARCore).'
         : iphone
-          ? 'Les navigateurs de l’iPhone n’ouvrent pas la réalité augmentée aux pages web. Rouvre cette adresse sur un téléphone Android, dans Chrome.'
-          : 'Scanne ce code avec un téléphone Android, et ouvre la page dans Chrome.',
+          ? 'Ouvre cette page dans Safari : c’est lui qui pose le rover chez toi.'
+          : 'Scanne ce code avec ton téléphone. Ouvre la page dans Chrome sur Android, dans Safari sur iPhone.',
   );
   if (!local && !android && !iphone) {
     const { renderSVG } = await import('uqr');
@@ -393,7 +402,7 @@ async function expliquer() {
   $<HTMLDialogElement>('poser').showModal();
 }
 
-$('ar').onclick = () => (arPossible ? poser() : expliquer());
+$('ar').onclick = () => (arPossible ? poser() : outilApple ? poserSurIphone() : expliquer());
 $('fermer').onclick = () => $<HTMLDialogElement>('poser').close();
 $('quitter').onclick = () => ar?.quitter();
 $('replacer').onclick = () => ar?.replacer();
