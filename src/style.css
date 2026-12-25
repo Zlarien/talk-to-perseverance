@@ -272,13 +272,15 @@ button:disabled {
 
 #diag {
   position: absolute;
-  top: 5.5rem;
+  top: 7rem; /* sous une consigne de trois lignes */
   right: 0;
   margin: 0;
   padding: 0.4rem;
   background: rgb(27 35 40 / 0.8);
   color: #fff;
+  max-width: 100%;
   font: 0.6875rem/1.35 B612, sans-serif;
+  white-space: pre-wrap;
   pointer-events: auto;
 }
 

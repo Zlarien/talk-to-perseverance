@@ -169,6 +169,7 @@ let ar: Awaited<ReturnType<typeof entrerEnAR>> | null = null;
 const GUIDE = {
   cherche: 'Bouge lentement ton téléphone au-dessus du sol.',
   sol: 'Touche l’écran pour poser le rover.',
+  perdu: 'Ton téléphone a perdu ses repères. Vise le sol et bouge lentement.',
   fin: '',
 };
 
@@ -181,12 +182,13 @@ $('ar').onclick = async () => {
       objet: rover.objet,
       dessus: interfaceDom,
       surToucher: toucher,
-      surEtat(etat) {
+      surEtat(etat, avant) {
         const pose = etat === 'pose';
+        const arrivee = pose && avant !== 'perdu';
         consigne(pose ? erreurVoix : GUIDE[etat]);
         rover.objet.userData.ar = etat !== 'fin';
         $('cartouche').hidden = etat === 'cherche' || etat === 'sol';
-        if (pose || etat === 'fin') rover.arriver(pose ? MAQUETTE : 1);
+        if (arrivee || etat === 'fin') rover.arriver(arrivee ? MAQUETTE : 1);
         if (pose) saluer();
         if (etat === 'fin') {
           ar = null;
@@ -253,15 +255,18 @@ renderer.setAnimationLoop((t, image) => {
   renderer.render(scene, camera);
 
   images++;
-  if (diag && t - depuis > 500) {
+  if (diag && t - depuis > 1000) {
     const { envoyes, recus, actions: faites, coupures, derniere } = voix.mesures;
     diag.textContent = [
       `${Math.round((images * 1000) / (t - depuis))} images/s, ${renderer.info.render.calls} dessins, ${Math.round(renderer.info.render.triangles / 1000)} k triangles`,
-      `AR : ${image ? 'en cours' : 'non'} ${ar?.fonctions.join(' ') ?? ''}`,
+      `AR : ${ar?.bilan ?? 'non'}`,
+      `rover : ${$('echelle').textContent}, ${rover.montree ?? (rover.demonte ? 'démonté' : 'entier')}`,
       `micro : niveau ${voix.niveauMicro.toFixed(2)}, ${envoyes} envoyés`,
       `voix : ${voix.etat}, ${recus} reçus, ${faites} actions, ${coupures} coupures`,
       derniere,
     ].join('\n');
+    // Pendant `npm run telephone`, le panneau est recopié sur le PC.
+    if (code) void fetch('/api/journal', { method: 'POST', headers: { 'x-code': code }, body: diag.textContent }).catch(() => {});
     images = 0;
     depuis = t;
   }

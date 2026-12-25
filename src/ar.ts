@@ -1,7 +1,9 @@
 // Réalité augmentée dans Chrome sur Android (WebXR) : viser le sol, toucher, poser, ancrer.
 import * as THREE from 'three';
 
-export type EtatAR = 'cherche' | 'sol' | 'pose' | 'fin';
+export type EtatAR = 'cherche' | 'sol' | 'pose' | 'perdu' | 'fin';
+
+const TOLERANCE = 6; // images sans position avant de réagir : 0,1 à 0,2 s, trop court pour se voir
 
 interface Options {
   renderer: THREE.WebGLRenderer;
@@ -10,7 +12,7 @@ interface Options {
   objet: THREE.Object3D;
   /** Le HTML qui reste affiché par-dessus la caméra. */
   dessus: HTMLElement;
-  surEtat: (etat: EtatAR) => void;
+  surEtat: (etat: EtatAR, avant: EtatAR | null) => void;
   /** Un toucher une fois le rover posé. */
   surToucher: (rayon: THREE.Raycaster) => void;
 }
@@ -44,9 +46,14 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
 
   let etat: EtatAR | null = null;
   let demande = false;
+  let sansPosition = 0;
+  const depart = new THREE.Vector3();
+  const mesures = { pertes: 0, saut: 0, ecart: 0 }; // en mètres, depuis la pose
   let ancre: XRAnchor | undefined;
   const changer = (nouveau: EtatAR) => {
-    if (nouveau !== etat) surEtat((etat = nouveau));
+    if (nouveau === etat) return;
+    const avant = etat;
+    surEtat((etat = nouveau), avant);
   };
 
   session.addEventListener('select', (e) => {
@@ -70,13 +77,26 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
   });
 
   return {
-    fonctions: session.enabledFeatures ?? [],
+    /** Pour le panneau ?diag : ce que le suivi du téléphone a fait subir au rover. */
+    get bilan() {
+      const cm = (m: number) => `${Math.round(m * 100)} cm`;
+      return `${etat}, repères perdus ${mesures.pertes} fois, ${ancre ? 'ancré' : 'sans ancre'}, écart ${cm(mesures.ecart)}, plus grand saut ${cm(mesures.saut)} (${session.enabledFeatures?.join(' ')})`;
+    },
     quitter: () => session.end(),
     image(frame: XRFrame, camera: THREE.Camera) {
-      if (etat === 'pose') {
+      if (etat === 'pose' || etat === 'perdu') {
+        // Sans la position du téléphone, le rover resterait collé à l'écran et avancerait avec toi : on l'efface.
+        sansPosition = frame.getViewerPose(repere) ? 0 : sansPosition + 1;
+        objet.visible = sansPosition < TOLERANCE;
+        if (sansPosition === TOLERANCE) mesures.pertes++;
+        changer(objet.visible ? 'pose' : 'perdu');
         // ARCore corrige la position de l'ancre au fil des images : on la suit, sans toucher à l'orientation.
         const p = ancre && frame.getPose(ancre.anchorSpace, repere)?.transform.position;
-        if (p) objet.position.set(p.x, p.y, p.z);
+        if (p) {
+          mesures.saut = Math.max(mesures.saut, objet.position.distanceTo(p));
+          mesures.ecart = depart.distanceTo(p);
+          objet.position.set(p.x, p.y, p.z);
+        }
         return;
       }
       // Une surface horizontale tournée vers le haut, pas un mur.
@@ -87,7 +107,7 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
       const { x, y, z } = touche.getPose(repere)!.transform.position;
       viseur.position.set(x, y, z);
       if (!demande) return;
-      objet.position.set(x, y, z);
+      objet.position.copy(depart.set(x, y, z));
       objet.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z) + 0.6; // de trois quarts, face à toi
       objet.visible = true;
       viseur.visible = false;

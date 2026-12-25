@@ -11,7 +11,7 @@ Le rover Perseverance de la NASA, posé chez toi en réalité augmentée. Tu lui
 
 La réalité augmentée demande Chrome sur un téléphone Android compatible ARCore. Ailleurs, sur PC ou iPhone, la même page montre le rover en 3D, avec la voix.
 
-**État au 25/12/2026** : testé sur PC et dans un émulateur WebXR, pas encore sur un vrai téléphone.
+**État au 25/12/2026** : la pose au sol et la voix marchent sur un vrai téléphone Android. Le démontage et la vue d’une pièce sont testés sur PC et dans un émulateur WebXR, pas encore sur téléphone.
 
 ## Lancer
 
@@ -27,7 +27,7 @@ npm run dev
 |---|---|
 | `npm run check` | Types, rattachement des 65 maillages aux 17 pièces, accès à la voix |
 | `npm run voix` | Une vraie conversation de cinq phrases : bonnes actions, aucun nombre inventé. Prend une connexion du palier gratuit |
-| `npm run telephone` | Un lien public temporaire et son QR code, protégé par un code, fermé au bout de deux heures. Demande `cloudflared` |
+| `npm run telephone` | Un lien public temporaire et son QR code, protégé par un code, fermé au bout de deux heures. Recopie le panneau `?diag` du téléphone dans `telephone.log`. Demande `cloudflared` |
 
 Ajoute `?diag` à l'adresse pour voir la fluidité, le micro et les actions reçues. Un toucher range le panneau.
 
