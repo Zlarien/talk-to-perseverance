@@ -32,6 +32,7 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
     domOverlay: { root: dessus },
   });
   objet.visible = false; // avant la première image, sinon il apparaît autour de toi
+  session.addEventListener('end', () => (objet.visible = true)); // dès maintenant : tu peux ressortir avant que tout soit prêt
   renderer.xr.setReferenceSpaceType('local');
   await renderer.xr.setSession(session);
   const repere = renderer.xr.getReferenceSpace()!;
@@ -73,7 +74,6 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
 
   session.addEventListener('end', () => {
     scene.remove(viseur);
-    objet.visible = true;
     objet.position.set(0, 0, 0);
     objet.rotation.set(0, 0, 0);
     changer('fin');

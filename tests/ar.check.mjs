@@ -33,14 +33,15 @@ const camera = new THREE.PerspectiveCamera();
 camera.position.set(0, 1.4, 0);
 let etats = [];
 let touches = 0;
-const ar = await entrerEnAR({
+const options = {
   renderer: { xr: { setReferenceSpaceType() {}, setSession: async () => {}, getReferenceSpace: () => ({}) } },
   scene: new THREE.Scene(),
   objet,
   dessus: null,
   surEtat: (etat, avant) => etats.push(`${avant} > ${etat}`),
   surToucher: () => touches++,
-});
+};
+const ar = await entrerEnAR(options);
 async function images(n) {
   for (; n > 0; n--, horloge += 16) {
     ar.image(image, camera);
@@ -123,5 +124,17 @@ assert.equal(lire(), 'pose > cherche, cherche > sol, sol > pose, pose > cherche,
 session.dispatchEvent(new Event('end'));
 assert.equal(lire(), 'pose > fin');
 enPlace(0, 0, 0);
+
+// Ressortir pendant que tout s'ouvre encore : l'entrée échoue, et le rover est de nouveau sur Mars.
+const breve = Object.assign(new EventTarget(), {
+  requestReferenceSpace: async () => ({}),
+  async requestHitTestSource() {
+    breve.dispatchEvent(new Event('end'));
+    throw new Error('session finie');
+  },
+});
+navigator.xr.requestSession = async () => breve;
+await assert.rejects(entrerEnAR(options));
+assert.equal(objet.visible, true);
 
 console.log('AR : mur, double toucher, ancre recalée, repères perdus et rover replacé, il reste où tu l’as mis.');
