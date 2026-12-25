@@ -15,12 +15,21 @@ const MAX_PAR_HEURE = 20;
 let creations: number[] = [];
 const empreinte = (texte: string) => createHash('sha256').update(texte).digest();
 
+type Requete = Pick<IncomingMessage, 'method' | 'headers' | 'socket'>;
+
+/** L'en-tête Host se falsifie : la connexion doit aussi partir de cette machine, sans relais ni tunnel au milieu. */
+const vientDIci = ({ headers, socket }: Requete) =>
+  /^(::1|(::ffff:)?127\.0\.0\.1)$/.test(socket.remoteAddress ?? '') &&
+  /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(headers.host ?? '') && // bloque un site qui se ferait passer pour localhost
+  !headers['x-forwarded-for'];
+
 /** Renvoie la raison du refus, ou null. Sans CODE_ACCES, seule cette machine a le droit. */
-export function refus(code: string, hote: string, maintenant = Date.now()): string | null {
+export function refus(req: Requete, maintenant = Date.now()): string | null {
+  const code = req.headers['x-code'];
+  // Exiger un en-tête maison empêche un autre site de déclencher la route depuis ton navigateur.
+  if (req.method !== 'POST' || typeof code !== 'string') return REFUS;
   const attendu = process.env.CODE_ACCES;
-  const autorise = attendu
-    ? timingSafeEqual(empreinte(code), empreinte(attendu))
-    : /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(hote);
+  const autorise = attendu ? timingSafeEqual(empreinte(code), empreinte(attendu)) : vientDIci(req);
   if (!autorise) return REFUS;
   // ponytail: compteur en mémoire, commun à tous ; une limite par adresse si la page devient publique
   creations = creations.filter((t) => maintenant - t < 3600e3);
@@ -48,9 +57,7 @@ export async function routeJeton(req: IncomingMessage, res: ServerResponse) {
     res.writeHead(statut, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(corps));
   };
-  const code = req.headers['x-code'];
-  // Exiger un en-tête maison empêche un autre site de déclencher la route depuis ton navigateur.
-  const non = req.method === 'POST' && typeof code === 'string' ? refus(code, req.headers.host ?? '') : REFUS;
+  const non = refus(req);
   if (non) return repondre(403, { erreur: non });
   try {
     repondre(200, { jeton: await creerJeton() });

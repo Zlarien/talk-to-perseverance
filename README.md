@@ -35,7 +35,7 @@ Ajoute `?diag` à l'adresse pour voir la fluidité, le micro et les actions reç
 
 - **Une seule connexion pour la voix.** Gemini Live reçoit le micro et renvoie la voix, les sous-titres et les actions demandées. Les boutons déclenchent exactement les mêmes actions.
 - **Des faits lus, pas devinés.** `src/pieces.ts` associe chaque pièce à un fait du site de la NASA et à l'adresse de sa source. Quand le rover montre une pièce, l'action lui renvoie ce fait à raconter.
-- **La clé reste sur le serveur.** `server/jeton.ts` donne au navigateur un jeton à usage unique, valable une minute pour se connecter, limité à ce modèle et à cette consigne.
+- **La clé reste sur le serveur.** `server/jeton.ts` donne au navigateur un jeton à usage unique, valable une minute pour se connecter, limité à ce modèle et à cette consigne. Sans `CODE_ACCES` dans `.env`, il n'en donne qu'à la machine qui le fait tourner.
 - **Le modèle reste en pièces.** La compression ne fusionne rien (11,7 Mo deviennent 2,5 Mo), et le regroupement se fait au chargement. Pour refaire le fichier depuis l'original :
 
 ```
