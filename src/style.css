@@ -310,4 +310,9 @@ button:disabled {
     gap: 1rem 2rem;
     padding: 2rem;
   }
+
+  /* Sur une ligne : démonté, les plaques du mât montent juste en dessous */
+  h1 {
+    white-space: nowrap;
+  }
 }

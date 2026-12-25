@@ -167,9 +167,9 @@ $('micro').onclick = () => (voix.etat === 'fermee' ? voix.ouvrir() : voix.fermer
 let ar: Awaited<ReturnType<typeof entrerEnAR>> | null = null;
 
 const GUIDE = {
-  cherche: 'Bouge lentement ton téléphone au-dessus du sol.',
+  cherche: 'Vise le sol ou une table, et bouge lentement.',
   sol: 'Touche l’écran pour poser le rover.',
-  perdu: 'Ton téléphone a perdu ses repères. Vise le sol et bouge lentement.',
+  perdu: 'Ton téléphone a perdu ses repères. Vise l’endroit où était le rover.',
   fin: '',
 };
 

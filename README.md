@@ -25,7 +25,7 @@ npm run dev
 
 | Commande | Rôle |
 |---|---|
-| `npm run check` | Types, rattachement des 65 maillages aux 17 pièces, accès à la voix |
+| `npm run check` | Types, rattachement des 65 maillages aux 17 pièces, réalité augmentée avec un faux téléphone, accès à la voix |
 | `npm run voix` | Une vraie conversation de cinq phrases : bonnes actions, aucun nombre inventé. Prend une connexion du palier gratuit |
 | `npm run telephone` | Un lien public temporaire et son QR code, protégé par un code, fermé au bout de deux heures. Recopie le panneau `?diag` du téléphone dans `telephone.log`. Demande `cloudflared` |
 

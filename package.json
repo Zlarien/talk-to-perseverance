@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit && node tests/pieces.check.mjs && node tests/jeton.check.mjs",
+    "check": "tsc --noEmit && node tests/pieces.check.mjs && node tests/ar.check.mjs && node tests/jeton.check.mjs",
     "voix": "node --env-file=.env tests/voix.check.mjs",
     "telephone": "npm run build && node tests/telephone.mjs"
   },

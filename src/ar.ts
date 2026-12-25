@@ -47,6 +47,8 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
   let etat: EtatAR | null = null;
   let demande = false;
   let sansPosition = 0;
+  let posee = 0;
+  let decalage: number | null = null; // entre le cap du rover et celui de son ancre
   const depart = new THREE.Vector3();
   const mesures = { pertes: 0, saut: 0, ecart: 0 }; // en mètres, depuis la pose
   let ancre: XRAnchor | undefined;
@@ -58,7 +60,7 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
 
   session.addEventListener('select', (e) => {
     if (etat === 'sol') demande = true; // posé à l'image suivante : une ancre ne se crée que pendant une image
-    if (etat !== 'pose') return;
+    if (etat !== 'pose' || performance.now() - posee < 1000) return; // un double toucher à la pose ne choisit pas une pièce
     const rayon = e.frame.getPose(e.inputSource.targetRaySpace, repere)?.transform.matrix;
     if (!rayon) return;
     const m = new THREE.Matrix4().fromArray(rayon);
@@ -90,9 +92,13 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
         objet.visible = sansPosition < TOLERANCE;
         if (sansPosition === TOLERANCE) mesures.pertes++;
         changer(objet.visible ? 'pose' : 'perdu');
-        // ARCore corrige la position de l'ancre au fil des images : on la suit, sans toucher à l'orientation.
-        const p = ancre && frame.getPose(ancre.anchorSpace, repere)?.transform.position;
-        if (p) {
+        // ARCore recale son monde au fil des images, et l'ancre avec : on suit sa place et son cap, sinon le rover glisse ou tourne.
+        const a = ancre && frame.getPose(ancre.anchorSpace, repere)?.transform;
+        if (a) {
+          const p = a.position;
+          const cap = Math.atan2(a.matrix[8], a.matrix[10]);
+          decalage ??= objet.rotation.y - cap;
+          objet.rotation.y = cap + decalage;
           mesures.saut = Math.max(mesures.saut, objet.position.distanceTo(p));
           mesures.ecart = depart.distanceTo(p);
           objet.position.set(p.x, p.y, p.z);
@@ -110,6 +116,7 @@ export async function entrerEnAR({ renderer, scene, objet, dessus, surEtat, surT
       objet.position.copy(depart.set(x, y, z));
       objet.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z) + 0.6; // de trois quarts, face à toi
       objet.visible = true;
+      posee = performance.now();
       viseur.visible = false;
       touche.createAnchor?.()?.then(
         (a) => (ancre = a),

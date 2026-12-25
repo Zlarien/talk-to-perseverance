@@ -108,6 +108,7 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
 
   const v = new THREE.Vector3();
   const dernierSol = new THREE.Vector3();
+  let dernierCap = 0;
   const cible = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
   const regard = new THREE.Quaternion();
@@ -167,7 +168,7 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       demonte = ouvert;
     },
 
-    /** Isole une pièce. Si elle est petite, elle vient devant toi avec celles qui l'entourent. */
+    /** Isole une pièce. Petite, elle vient devant toi avec celles qui l'entourent ; grande, elle s'allume à sa place. */
     montrer(id: string, camera: THREE.PerspectiveCamera) {
       montree = id;
       ensemble = [TETE, MAIN].find((e) => e.includes(id)) ?? [id];
@@ -180,7 +181,7 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       const distance = versRover.length();
       const [largeur, , , , , hauteur] = camera.projectionMatrix.elements;
       const demi = distance / Math.max(largeur, hauteur); // la moitié de l'écran, à la distance du rover
-      vitrine.enPlace = rayon > 0.45 * demi;
+      vitrine.enPlace = rayon > Math.min(0.45 * demi, 1); // au-delà d'un mètre (corps, roues, bras), c'est le rover lui-même
       vitrine.position.copy(oeil).addScaledVector(versRover, 0.5);
       // Elle occupe la même place à l'écran quelle que soit la distance ; à taille réelle, on ne l'agrandit jamais.
       vitrine.taille = Math.min((0.55 * demi * 0.5) / rayon, echelle === 1 && ancrage.userData.ar ? 1 : Infinity);
@@ -249,11 +250,12 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       regard.setFromEuler(angles.set(-tangage * libre, lacet * libre, 0));
 
       if (!calme) temps += dt;
-      let mouvement = ancrage.position.distanceToSquared(dernierSol);
+      let mouvement = Math.max(ancrage.position.distanceToSquared(dernierSol), (ancrage.rotation.y - dernierCap) ** 2);
 
       for (const p of pieces) {
         const enVitrine = montree !== null && !vitrine.enPlace && ensemble.includes(p.id);
         let taille = 1;
+        p.groupe.traverse((o) => (o.castShadow = !enVitrine)); // une pièce qui flotte ferait au sol une ombre coupée
         if (enVitrine) {
           rotation.setFromAxisAngle(HAUT, face + 0.6 * Math.sin(temps * 0.8));
           taille = vitrine.taille;
@@ -281,6 +283,7 @@ export async function chargerRover(surProgres: (ratio: number) => void) {
       sol.material.opacity += ((montree ? 0.12 : 0.38) - sol.material.opacity) * k;
       if (mouvement > 1e-6) {
         dernierSol.copy(ancrage.position);
+        dernierCap = ancrage.rotation.y;
         soleil.shadow.needsUpdate = true;
       }
     },
