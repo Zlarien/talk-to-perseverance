@@ -1,6 +1,6 @@
 # Talk to Perseverance
 
-<p align="center"><img src="docs/demo.webp" width="90%" alt="The Perseverance rover on Mars comes apart into 17 named pieces, then goes back together one piece at a time, against the clock."/></p>
+<p align="center"><img src="docs/demo-en.webp" width="90%" alt="The Perseverance rover on Mars comes apart into 17 named pieces, then goes back together one piece at a time, against the clock."/></p>
 
 [Français 🇫🇷](./README.fr.md)
 
@@ -11,19 +11,19 @@
 
 > NASA's Perseverance rover in your browser. It answers out loud, comes apart into 17 named pieces, lets you put it back together against the clock, and stands in your living room in augmented reality.
 
-**[Try it](https://talk-to-perseverance.vercel.app)**, free, no account, nothing to install. The page and the voice are in French.
+**[Try it](https://talk-to-perseverance.vercel.app/en)**, free, no account, nothing to install. In English, or [in French](https://talk-to-perseverance.vercel.app).
 
-**[Why take a Mars robot apart in your living room?](https://talk-to-perseverance.vercel.app/pourquoi)** What it is, what it is good for in a company, what is proven and what is not, at three reading levels.
+**[Why take a Mars robot apart in your living room?](https://talk-to-perseverance.vercel.app/why)** What it is, what it is good for in a company, what is proven and what is not, at three reading levels.
 
 | You say | It does |
 | --- | --- |
-| "Je n'y connais rien, explique." (I know nothing about this, explain) | An eight-step tour in plain words: what a rover is, why Mars, why a robot, what all this is good for |
-| "Démonte-toi." (Take yourself apart) | Its 17 parts drift away from the body, with labels |
-| "Je te remonte." (I'll put you back together) | It says what a part does, you find it, the part snaps into place. At the end: your time, a secret about the rover, and a link to challenge someone |
-| "Montre-moi ta foreuse." (Show me your drill) | The turret comes to you and the rover explains what the drill does |
-| "Fais-moi écouter ton laser." (Let me hear your laser) | You hear the real recording, made on Mars, and its eye lights up with every shot |
-| "Mets-toi à taille réelle." (Go full size, in AR) | It grows from 39 cm to 2.7 m wide, on your floor |
-| "Combien d'échantillons as-tu ?" (How many samples do you have?) | Thirty, at NASA's last count, with eight tubes left. When it doesn't know, it says so |
+| "I'm new to this. Explain." | An eight-step tour in plain words: what a rover is, why Mars, why a robot, what all this is good for |
+| "Take yourself apart." | Its 17 parts drift away from the body, with labels |
+| "I'll rebuild you." | It says what a part does, you find it, the part snaps into place. At the end: your time, a secret about the rover, and a link to challenge someone |
+| "Show me your drill." | The turret comes to you and the rover explains what the drill does |
+| "Let me hear your laser." | You hear the real recording, made on Mars, and its eye lights up with every shot |
+| "Go full size." (in AR) | It grows from 39 cm to 2.7 m wide, on your floor |
+| "How many samples?" | Thirty, at NASA's last count, with eight tubes left. When it doesn't know, it says so |
 
 ## Three reading levels
 
@@ -31,9 +31,9 @@ Beginner, curious, expert. The same part is a "laser eye" to the first, "SuperCa
 
 ## Three ways to talk
 
-- **Pick a line.** The rover replies with a voice recorded once: 65 answers. No key, no server, no request to any other site.
+- **Pick a line.** The rover replies with a voice recorded once: 65 answers in each language. No key, no server, no request to any other site.
 - **Say it.** Your browser writes down what you say, often through Google's or Apple's servers, and the page looks for a question it knows. When it finds none, the rover admits it.
-- **Live voice**, on your own machine. You speak freely: Gemini Live listens, answers and triggers the actions over a single connection. Google asks for a [paid plan](https://aistudio.google.com/docs/terms) before you open it to other people in Europe, so it stays on your machine.
+- **Live voice**, in French, on your own machine. You speak freely: Gemini Live listens, answers and triggers the actions over a single connection. Google asks for a [paid plan](https://aistudio.google.com/docs/terms) before you open it to other people in Europe, so it stays on your machine.
 
 ## In your living room
 
@@ -46,6 +46,7 @@ Beginner, curious, expert. The same part is a "laser eye" to the first, "SuperCa
 - **Mars, right now.** The Martian day, the time at Jezero crater and how long a radio message takes are computed in the page, from the formulas of NASA's Mars24 clock and JPL's orbital elements. The tests compare them with 5 photos taken by the rover and 6 dates from JPL.
 - **It stays where you put it.** The rover follows its ARCore anchor when the phone corrects its map of the room. If the phone loses track, the rover disappears instead of sliding along with the screen, and the page tells you where to look.
 - **Facts are read, not guessed.** `src/pieces.ts` ties each part to a fact from NASA's website and to the address it came from. When the rover shows a part, the action hands it that fact to tell. A test fails if a recorded answer contains a number, written in digits, that is neither in the rover's instructions nor given with its source.
+- **Two languages, the same facts.** What the rover says in English sits in `src/anglais.ts`. A test fails if an answer or a part has no translation, or if the two versions, pages included, disagree on a figure.
 - **One set of actions.** The live voice, the suggested lines and the buttons all go through the same few functions in `src/main.ts`.
 - **A clean model for the iPhone.** `outils/iphone.py` shrinks NASA's file and fixes what OpenUSD's ARKit checker finds in it: 249 undeclared materials, 10 normal maps read as colors, 8 shapes nested in others. It fails if anything is left.
 - **The key never leaves the server.** `server/jeton.ts` hands the browser a single-use token. It opens one session within a minute, for 30 minutes at most, tied to this model and these instructions. Without an access code, it only answers the machine it runs on.
@@ -67,13 +68,13 @@ That is enough for the 3D page and the recorded answers. For the live voice, cop
 | `npm run check` | Types, model, recordings, game, Mars clock, AR logic with a simulated phone, access to the voice. No key needed |
 | `npm run voix` | A real six-line conversation: the three commands trigger the right actions, the sample count is right, and the other two answers invent no number. Uses one connection |
 | `npm run telephone` | A temporary public link with its QR code, locked by a random code, closed after two hours. Needs `cloudflared` |
-| `npm run enregistrer` | Records again the answers whose text changed. Needs `ffmpeg` and a key |
+| `npm run enregistrer` | Records again the French answers whose text changed; add `en` for the English ones. Needs `ffmpeg` and a key |
 
 Add `?diag` to the address to see frame rate, microphone level and received actions.
 
 ## What is tested, and what is not
 
-Checked on December 25, 2026. On a real Android phone: placing the rover and the live voice. On a PC and in a WebXR emulator only: the tour, the game, coming apart, showing a part, full size, recorded answers in AR. In WebKit, Safari's engine, on a PC: both pages. Nothing has been tried on a real iPhone yet.
+Checked on December 25 and 26, 2026. On a real Android phone: placing the rover and the live voice, in French. On a PC and in a WebXR emulator only: the English version, the tour, the game, coming apart, showing a part, full size, recorded answers in AR. In WebKit, Safari's engine, on a PC: both pages, in both languages. Nothing has been tried on a real iPhone yet.
 
 - The rover only knows the facts written in the code. It does not follow mission news.
 - In AR, your furniture and walls do not hide it.

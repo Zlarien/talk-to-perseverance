@@ -11,7 +11,7 @@
 
 > Le rover Perseverance de la NASA dans ton navigateur. Il te répond à voix haute, se démonte en 17 pièces nommées, se remonte contre la montre, et se pose dans ton salon en réalité augmentée.
 
-**[Essaie-le](https://talk-to-perseverance.vercel.app)**, gratuit, sans compte et sans rien installer.
+**[Essaie-le](https://talk-to-perseverance.vercel.app)**, gratuit, sans compte et sans rien installer. Elle existe aussi [en anglais](https://talk-to-perseverance.vercel.app/en).
 
 **[Pourquoi démonter un robot martien dans ton salon ?](https://talk-to-perseverance.vercel.app/pourquoi)** Ce que c'est, à quoi ça sert dans une entreprise, ce qui est vérifié et ce qui ne l'est pas, à trois niveaux de lecture.
 
@@ -31,9 +31,9 @@ Débutant, curieux, expert. La même pièce est un « œil laser » pour le prem
 
 ## Trois façons de parler
 
-- **Choisir une phrase.** Il répond avec une voix enregistrée une fois : 65 réponses. Ni clé, ni serveur, ni requête vers un autre site.
+- **Choisir une phrase.** Il répond avec une voix enregistrée une fois : 65 réponses dans chaque langue. Ni clé, ni serveur, ni requête vers un autre site.
 - **La dire.** Ton navigateur écrit ce que tu dis, souvent en passant par Google ou Apple, et la page cherche une question qu'elle connaît. Si elle n'en trouve pas, le rover l'avoue.
-- **La voix en direct**, sur ta machine. Tu parles librement : Gemini Live écoute, répond et déclenche les actions, sur une seule connexion. Google demande un [forfait payant](https://aistudio.google.com/docs/terms) pour l'ouvrir à d'autres personnes en Europe : elle reste donc sur ta machine.
+- **La voix en direct**, en français, sur ta machine. Tu parles librement : Gemini Live écoute, répond et déclenche les actions, sur une seule connexion. Google demande un [forfait payant](https://aistudio.google.com/docs/terms) pour l'ouvrir à d'autres personnes en Europe : elle reste donc sur ta machine.
 
 ## Dans ton salon
 
@@ -46,6 +46,7 @@ Débutant, curieux, expert. La même pièce est un « œil laser » pour le prem
 - **Mars, en ce moment.** Le jour martien, l'heure au cratère Jezero et le temps que met un message radio sont calculés dans la page, avec les formules de l'horloge Mars24 de la NASA et les éléments d'orbite du JPL. Les tests les comparent à 5 photos prises par le rover et à 6 dates du JPL.
 - **Il reste où tu l'as posé.** Le rover suit son ancre ARCore quand le téléphone corrige son plan de la pièce. Si le téléphone se perd, le rover s'efface au lieu de glisser avec l'écran, et la page dit où regarder.
 - **Des faits lus, pas devinés.** `src/pieces.ts` relie chaque pièce à un fait du site de la NASA et à l'adresse de sa source. Quand le rover montre une pièce, l'action lui donne ce fait à raconter. Un test échoue si une réponse enregistrée contient un nombre, écrit en chiffres, qui n'est ni dans la consigne du rover, ni accompagné de sa source.
+- **Deux langues, les mêmes faits.** Ce que le rover dit en anglais tient dans `src/anglais.ts`. Un test échoue si une réponse ou une pièce n'a pas sa traduction, ou si les deux versions, pages comprises, ne donnent pas les mêmes chiffres.
 - **Un seul jeu d'actions.** La voix en direct, les phrases proposées et les boutons passent par les mêmes fonctions de `src/main.ts`.
 - **Une maquette propre pour l'iPhone.** `outils/iphone.py` allège le fichier de la NASA et corrige ce qu'y trouve le contrôle d'OpenUSD pour ARKit : 249 matières non déclarées, 10 reliefs lus comme des couleurs, 8 formes rangées dans d'autres. Il échoue s'il en reste.
 - **La clé ne quitte pas le serveur.** `server/jeton.ts` donne au navigateur un jeton à usage unique. Il ouvre une seule session, dans la minute, pour 30 minutes au plus, limitée à ce modèle et à cette consigne. Sans code d'accès, le serveur ne répond qu'à la machine qui le fait tourner.
@@ -67,13 +68,13 @@ Cela suffit pour la page en 3D et les réponses enregistrées. Pour la voix en d
 | `npm run check` | Types, modèle, enregistrements, jeu, horloge de Mars, réalité augmentée avec un faux téléphone, accès à la voix. Sans clé |
 | `npm run voix` | Une vraie conversation de six phrases : les trois ordres déclenchent la bonne action, le nombre d'échantillons est le bon, et les deux autres réponses n'inventent aucun nombre. Prend une connexion |
 | `npm run telephone` | Un lien public temporaire et son QR code, protégé par un code tiré au hasard, fermé au bout de deux heures. Demande `cloudflared` |
-| `npm run enregistrer` | Réenregistre les réponses dont le texte a changé. Demande `ffmpeg` et une clé |
+| `npm run enregistrer` | Réenregistre les réponses dont le texte a changé ; ajoute `en` pour les anglaises. Demande `ffmpeg` et une clé |
 
 Ajoute `?diag` à l'adresse pour voir la fluidité, le niveau du micro et les actions reçues.
 
 ## Ce qui est testé, et ce qui ne l'est pas
 
-Vérifié le 25 décembre 2026. Sur un vrai téléphone Android : la pose du rover et la voix en direct. Sur PC et dans un émulateur WebXR seulement : la visite, le jeu, le démontage, la vue d'une pièce, la taille réelle, les réponses enregistrées en réalité augmentée. Dans WebKit, le moteur de Safari, sur PC : les deux pages. Rien n'a encore été essayé sur un vrai iPhone.
+Vérifié les 25 et 26 décembre 2026. Sur un vrai téléphone Android : la pose du rover et la voix en direct. Sur PC et dans un émulateur WebXR seulement : la version anglaise, la visite, le jeu, le démontage, la vue d'une pièce, la taille réelle, les réponses enregistrées en réalité augmentée. Dans WebKit, le moteur de Safari, sur PC : les deux pages, dans les deux langues. Rien n'a encore été essayé sur un vrai iPhone.
 
 - Le rover ne connaît que les faits écrits dans le code. Il ne suit pas l'actualité de la mission.
 - En réalité augmentée, tes meubles et tes murs ne le cachent pas.
