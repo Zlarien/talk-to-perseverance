@@ -1,6 +1,7 @@
 // Le caractère du rover et les trois actions que le modèle vocal peut demander.
 // Partagé par le navigateur, la route du jeton et le contrôle `npm run voix`.
 import type { LiveConnectConfig } from '@google/genai';
+import { t } from './langue.ts';
 import { PIECES, ROVER } from './pieces.ts';
 
 export const MODELE = 'gemini-live-1';
@@ -33,7 +34,7 @@ Règle absolue : aucun chiffre, aucune date et aucune actualité qui ne soient p
 export const CONFIG: LiveConnectConfig = {
   systemInstruction: CONSIGNE,
   // Sans code de langue, le modèle parle français avec un accent anglais.
-  speechConfig: { languageCode: 'fr-FR', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
+  speechConfig: { languageCode: t('fr-FR', 'en-US'), voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
   inputAudioTranscription: {},
   outputAudioTranscription: {},
   tools: [

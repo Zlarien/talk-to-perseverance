@@ -5,6 +5,7 @@ import { creerDecor, creerReflets } from './decor.ts';
 import { $, ecrire, insecable, memoire } from './dom.ts';
 import { comprendre, creerEcoute } from './ecoute.ts';
 import { duree } from './jeu.ts';
+import { EN, t } from './langue.ts';
 import { heureDeMars, trajet } from './mars.ts';
 import { creerParcours } from './parcours.ts';
 import { ACCUEIL } from './personnage.ts';
@@ -36,8 +37,8 @@ interface Choix {
 
 const dites = new Set<string>();
 const CHOIX: Choix[] = [
-  { id: 'jeu', question: 'Je te remonte.', faire: () => parcours.jouer() },
-  { id: 'visite', question: 'Je n’y connais rien, explique.', lieu: '3d', faire: () => void parcours.visiter() },
+  { id: 'jeu', question: t('Je te remonte.', 'I’ll rebuild you.'), faire: () => parcours.jouer() },
+  { id: 'visite', question: t('Je n’y connais rien, explique.', 'I’m new to this. Explain.'), lieu: '3d', faire: () => void parcours.visiter() },
   ...REPLIQUES.map((r) => ({ ...r, faire: () => demander(r) })),
 ];
 const phrases = CHOIX.map((choix) => {
@@ -88,7 +89,7 @@ function ouvrirRendu() {
   try {
     return new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('scene'), alpha: true, antialias: true });
   } catch (e) {
-    consigne('Ton navigateur n’affiche pas la 3D. Essaie avec Chrome, Edge, Firefox ou Safari, à jour.');
+    consigne(t('Ton navigateur n’affiche pas la 3D. Essaie avec Chrome, Edge, Firefox ou Safari, à jour.', 'Your browser can’t show 3D. Try an up-to-date Chrome, Edge, Firefox or Safari.'));
     throw e;
   }
 }
@@ -167,16 +168,22 @@ orbite.update();
 renderer.render(scene, camera);
 addEventListener('resize', () => cadrer());
 
-consigne('Chargement du rover');
+const CHARGEMENT = t('Chargement du rover', 'Loading the rover');
+consigne(CHARGEMENT);
 const [decor, rover] = await Promise.all([
   creerDecor().then((mars) => {
     scene.add(mars);
     renderer.render(scene, camera); // Mars d'abord : le rover s'assemble dessus
     return mars;
   }),
-  chargerRover((ratio) => consigne(`Chargement du rover${ratio ? `, ${Math.round(ratio * 100)} %` : ''}`)),
+  chargerRover((ratio) => consigne(CHARGEMENT + (ratio ? `, ${Math.round(ratio * 100)}${t(' %', '%')}` : ''))),
 ]).catch((e) => {
-  consigne('Le rover n’a pas pu se charger. Vérifie ta connexion et recharge la page, ou ouvre-la dans Chrome ou Safari.');
+  consigne(
+    t(
+      'Le rover n’a pas pu se charger. Vérifie ta connexion et recharge la page, ou ouvre-la dans Chrome ou Safari.',
+      'The rover could not load. Check your connection and reload the page, or open it in Chrome or Safari.',
+    ),
+  );
   throw e;
 });
 
@@ -219,7 +226,7 @@ const actions: Record<string, (args: Record<string, unknown>) => Record<string, 
   envoyer_message() {
     rover.demonter(rover.demonte); // range la pièce : une fiche ouverte cache le compte à rebours
     message = Date.now();
-    consigne('Pour de faux, mais au vrai rythme.', 9);
+    consigne(t('Pour de faux, mais au vrai rythme.', 'Just pretend, but at the real speed.'), 9);
     relever();
     return { etat: 'le compte à rebours est affiché' };
   },
@@ -234,7 +241,7 @@ function agir(nom: string, args: Record<string, unknown>, fiche = true) {
   const resultat = actions[nom]?.(args) ?? { erreur: 'Action inconnue.' };
   ficheAuteur = nom === 'presenter_auteur';
   avecFiche = fiche;
-  if (fiche && nom === 'demonter' && args.ouvert && !touchee) consigne(innerWidth < 600 ? 'Touche une pièce.' : 'Touche une pièce : il te dit à quoi elle sert.', 8);
+  if (fiche && nom === 'demonter' && args.ouvert && !touchee) consigne(innerWidth < 600 ? t('Touche une pièce.', 'Tap a part.') : t('Touche une pièce : il te dit à quoi elle sert.', 'Pick a part: it tells you what it’s for.'), 8);
   touchee ||= rover.montree !== null || nom === 'demonter';
   if (nom !== 'regarder_mars') ailleurs = 0;
   rafraichir();
@@ -259,12 +266,14 @@ function rafraichir() {
   if ($('credit').dataset.de !== sujet.nom) {
     $('credit').dataset.de = sujet.nom;
     const liens = sujet.sources.map(([textContent, href]) => Object.assign(document.createElement('a'), { textContent, href, target: '_blank', rel: 'noopener' }));
-    $('credit').replaceChildren('Lu sur : ', ...liens.flatMap((lien, i) => (i ? ['\u00a0; ', lien] : [lien])));
+    $('credit').replaceChildren(t('Lu sur : ', 'From: '), ...liens.flatMap((lien, i) => (i ? [t('\u00a0; ', '; '), lien] : [lien])));
   }
   $<HTMLSelectElement>('choix').value = rover.montree ?? '';
-  ecrire('demonter', ficheAuteur ? 'Fermer la fiche' : rover.montree ? 'Ranger la pièce' : rover.demonte ? 'Remonter' : 'Démonter');
-  ecrire('taille', rover.echelle === 1 ? 'Maquette' : 'Taille réelle');
-  ecrire('echelle', rover.echelle === 1 ? 'Échelle 1:1' : 'Échelle 1:7');
+  if (ficheAuteur) ecrire('demonter', t('Fermer la fiche', 'Close the card'));
+  else if (rover.montree) ecrire('demonter', t('Ranger la pièce', 'Put it back'));
+  else ecrire('demonter', rover.demonte ? t('Remonter', 'Reassemble') : t('Démonter', 'Take apart'));
+  ecrire('taille', rover.echelle === 1 ? t('Maquette', 'Model size') : t('Taille réelle', 'Full size'));
+  ecrire('echelle', `${t('Échelle', 'Scale')} ${rover.echelle === 1 ? '1:1' : '1:7'}`);
   $('micro').hidden = !direct && (!ecoute || enAR()); // en réalité augmentée, l'écoute du navigateur n'est pas prouvée
   proposer();
   mesurer(); // le titre a pu s'effacer
@@ -379,8 +388,8 @@ try {
 } catch {} // stockage interdit par le navigateur : le code ne survit pas à un rechargement
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-/** La conversation en direct : avec un code, ou sur la machine qui fait tourner la page. Pour les autres, les réponses enregistrées. */
-const direct = Boolean(code) || local;
+/** La conversation en direct, en français seulement : avec un code, ou sur la machine qui fait tourner la page. Pour les autres, les réponses enregistrées. */
+const direct = !EN && (Boolean(code) || local);
 
 let salue = false;
 let erreurVoix = '';
@@ -397,7 +406,7 @@ const voix = creerVoix({
   surRecit: () => ecoute?.oublier(),
   surTexte: (qui, texte) => void ($(`texte-${qui}`).textContent = insecable(texte)),
   surEtat(etat, message) {
-    ecrire('micro', { fermee: 'Parler', connexion: 'Connexion', ouverte: 'Couper le micro' }[etat]);
+    ecrire('micro', { fermee: t('Parler', 'Talk'), connexion: 'Connexion', ouverte: 'Couper le micro' }[etat]);
     interfaceDom.dataset.voix = etat;
     erreurVoix = message ?? '';
     if (message) consigne(message);
@@ -431,7 +440,7 @@ const ecoute = direct
         if (fini) repondre(texte);
       },
       surEtat(actif, erreur) {
-        ecrire('micro', actif ? 'J’écoute' : 'Parler');
+        ecrire('micro', actif ? t('J’écoute', 'Listening') : t('Parler', 'Talk'));
         interfaceDom.dataset.ecoute = String(actif);
         if (!erreur) return;
         $('texte-toi').textContent = ''; // le début de phrase qu'il avait écrit
@@ -457,7 +466,11 @@ function repondre(question: string) {
 $('micro').onclick = () => {
   if (!ecoute) return voix.etat === 'fermee' ? voix.ouvrir() : voix.fermer();
   if (ecoute.active) return ecoute.arreter();
-  prevenir('micro', 'Parle au rover', 'Ton navigateur va demander le micro. Il écrit ce que tu dis, souvent en passant par Google ou Apple. Cette page ne garde rien.', () => {
+  const texte = t(
+    'Ton navigateur va demander le micro. Il écrit ce que tu dis, souvent en passant par Google ou Apple. Cette page ne garde rien.',
+    'Your browser will ask for the microphone. It writes down what you say, often through Google or Apple. This page keeps nothing.',
+  );
+  prevenir('micro', t('Parle au rover', 'Talk to the rover'), texte, () => {
     voix.couper(); // sinon il s'entendrait lui-même
     voix.preparer('auto'); // dans la foulée du toucher : plus tard, Safari refuse le son de la réponse
     ecoute.ecouter();
@@ -471,9 +484,9 @@ let arPossible = false;
 void arDisponible().then((oui) => (arPossible = oui));
 
 const GUIDE = {
-  cherche: 'Vise le sol ou une table, et bouge lentement.',
-  sol: 'Touche l’écran pour poser le rover.',
-  perdu: 'Ton téléphone a perdu ses repères. Vise l’endroit où était le rover.',
+  cherche: t('Vise le sol ou une table, et bouge lentement.', 'Point at the floor or a table, and move slowly.'),
+  sol: t('Touche l’écran pour poser le rover.', 'Tap the screen to place the rover.'),
+  perdu: t('Ton téléphone a perdu ses repères. Vise l’endroit où était le rover.', 'Your phone has lost track. Point at the spot where the rover was.'),
   pose: '',
   fin: '',
 };
@@ -499,7 +512,7 @@ async function poser() {
         }
         if (arrivee) {
           ficheAuteur = false; // lue avant d'entrer, elle ne prend pas l'écran ici
-          if (!erreurVoix) consigne(voix.etat === 'fermee' ? 'Choisis une phrase, ou touche une pièce.' : 'Dis « démonte-toi », ou touche une pièce.', 6);
+          if (!erreurVoix) consigne(voix.etat === 'fermee' ? t('Choisis une phrase, ou touche une pièce.', 'Pick a line, or tap a part.') : 'Dis « démonte-toi », ou touche une pièce.', 6);
           if (voix.etat === 'fermee') void voix.reciter(ARRIVEE);
           else saluer();
         }
@@ -519,11 +532,16 @@ async function poser() {
     $('quitter').focus();
   } catch (e) {
     // Un refus arrive ici sous le nom « NotSupportedError ». Sinon, la demande de micro a duré trop longtemps : le navigateur exige un nouveau toucher.
-    consigne(`${(e as Error).name === 'NotSupportedError' ? 'La réalité augmentée ne s’est pas ouverte. Autorise-la pour ce site, puis touche' : 'Touche'} encore « Poser chez moi ».`);
+    const refus = (e as Error).name === 'NotSupportedError';
+    consigne(
+      refus
+        ? t('La réalité augmentée ne s’est pas ouverte. Autorise-la pour ce site, puis touche encore « Poser chez moi ».', 'Augmented reality did not open. Allow it for this site, then tap “View in room” again.')
+        : t('Touche encore « Poser chez moi ».', 'Tap “View in room” again.'),
+    );
   }
 }
 
-const POSER = 'Pose le rover chez toi';
+const POSER = t('Pose le rover chez toi', 'Put the rover in your room');
 const android = /Android/.test(navigator.userAgent);
 const iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const lienApple = $<HTMLAnchorElement>('iphone');
@@ -532,11 +550,11 @@ const outilApple = iphone && (lienApple.relList.supports('ar') || /CriOS|EdgiOS|
 
 function poserSurIphone() {
   lienApple.click();
-  consigne('Le rover s’ouvre dans l’outil d’Apple. Si rien ne vient, ouvre cette page dans Safari.', 10);
+  consigne(t('Le rover s’ouvre dans l’outil d’Apple. Si rien ne vient, ouvre cette page dans Safari.', 'The rover opens in Apple’s viewer. If nothing shows up, open this page in Safari.'), 10);
 }
 
 /** La fenêtre par-dessus la page. `faire` : ce que lance son second bouton. */
-function ouvrirFenetre(titre: string, texte: string, faire?: () => void, bouton = 'C’est parti') {
+function ouvrirFenetre(titre: string, texte: string, faire?: () => void, bouton = t('C’est parti', 'Let’s go')) {
   ecrire('poser-titre', titre);
   ecrire('poser-texte', texte);
   $('qr').replaceChildren();
@@ -565,20 +583,20 @@ async function expliquer() {
   const cible = android ? 'Chrome' : 'Safari';
   const copier = () =>
     void navigator.clipboard.writeText(location.href).then(
-      () => consigne(`L’adresse est copiée. Colle-la dans ${cible}.`, 10),
-      () => consigne(`Dans ${cible}, écris ${location.host}`, 30),
+      () => consigne(t(`L’adresse est copiée. Colle-la dans ${cible}.`, `Address copied. Paste it into ${cible}.`), 10),
+      () => consigne(t(`Dans ${cible}, écris ${location.host}`, `In ${cible}, type ${location.host}/en`), 30),
     );
   ouvrirFenetre(
     POSER,
     local
-      ? 'Cette page tourne sur ton ordinateur. Lance « npm run telephone » pour l’ouvrir sur ton téléphone.'
+      ? t('Cette page tourne sur ton ordinateur. Lance « npm run telephone » pour l’ouvrir sur ton téléphone.', 'This page runs on your computer. Run “npm run telephone” to open it on your phone.')
       : android
-        ? 'Ouvre cette page dans Chrome. Si tu y es déjà, ton téléphone n’est pas compatible avec la réalité augmentée de Google (ARCore).'
+        ? t('Ouvre cette page dans Chrome. Si tu y es déjà, ton téléphone n’est pas compatible avec la réalité augmentée de Google (ARCore).', 'Open this page in Chrome. If you’re already there, your phone doesn’t support Google’s augmented reality (ARCore).')
         : iphone
-          ? 'Ouvre cette page dans Safari : c’est lui qui pose le rover chez toi.'
-          : 'Scanne ce code avec ton téléphone. Ouvre la page dans Chrome sur Android, dans Safari sur iPhone.',
+          ? t('Ouvre cette page dans Safari : c’est lui qui pose le rover chez toi.', 'Open this page in Safari: that’s what puts the rover in your room.')
+          : t('Scanne ce code avec ton téléphone. Ouvre la page dans Chrome sur Android, dans Safari sur iPhone.', 'Scan this code with your phone. Open the page in Chrome on Android, in Safari on iPhone.'),
     telephone ? copier : undefined,
-    'Copier l’adresse',
+    t('Copier l’adresse', 'Copy the address'),
   );
   if (uqr) $('qr').innerHTML = uqr.renderSVG(location.origin + location.pathname + (code && `#code=${code}`), { border: 0 });
 }
@@ -588,10 +606,22 @@ $('ar').onclick = () => {
     prevenir(
       'prevenu',
       POSER,
-      'Pour voir le rover dans ta pièce, ton téléphone va demander la caméra : elle sert à trouver le sol. Cette page ne reçoit aucune image. C’est gratuit, sans compte. Google peut proposer d’installer son outil de réalité augmentée : c’est lui qui repère le sol, tu peux accepter.',
+      t(
+        'Pour voir le rover dans ta pièce, ton téléphone va demander la caméra : elle sert à trouver le sol. Cette page ne reçoit aucune image. C’est gratuit, sans compte. Google peut proposer d’installer son outil de réalité augmentée : c’est lui qui repère le sol, tu peux accepter.',
+        'To show the rover in your room, your phone will ask for the camera: that’s how it finds the floor. This page receives no images. It’s free, no account needed. Google may offer to install its augmented reality tool: it’s the one that finds the floor, so you can accept.',
+      ),
       poser,
     );
-  else if (outilApple) prevenir('prevenu', POSER, 'L’outil d’Apple va s’ouvrir et poser une maquette de 39 cm chez toi. Elle ne parle pas et ne se démonte pas : pour ça, reviens sur cette page.', poserSurIphone);
+  else if (outilApple)
+    prevenir(
+      'prevenu',
+      POSER,
+      t(
+        'L’outil d’Apple va s’ouvrir et poser une maquette de 39 cm chez toi. Elle ne parle pas et ne se démonte pas : pour ça, reviens sur cette page.',
+        'Apple’s viewer will open and put a 39 cm model in your room. It doesn’t talk or come apart: for that, come back to this page.',
+      ),
+      poserSurIphone,
+    );
   else void expliquer();
 };
 $('fermer').onclick = () => $<HTMLDialogElement>('poser').close();
@@ -608,12 +638,12 @@ function relever() {
   const reste = message ? message / 1000 + trajet(message) - maintenant / 1000 : 0; // en secondes
   if (message && reste <= 0) {
     message = 0;
-    consigne('La lumière vient d’arriver sur Terre. Ton message aurait mis ce temps-là.', 9);
+    consigne(t('La lumière vient d’arriver sur Terre. Ton message aurait mis ce temps-là.', 'The light just reached Earth. Your message would have taken that long.'), 9);
   }
   interfaceDom.dataset.envoi = String(message > 0); // téléphone couché : ces cases ne se montrent que pour ça
-  ecrire('sol', sol.toLocaleString('fr-FR'));
+  ecrire('sol', sol.toLocaleString(t('fr-FR', 'en-US')));
   ecrire('heure', [minutes / 60, minutes % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(':'));
-  ecrire('trajet-titre', message ? 'Arrivée dans' : 'Un message y met');
+  ecrire('trajet-titre', message ? t('Arrivée dans', 'Arrives in') : t('Un message y met', 'A message takes'));
   ecrire('trajet', duree(Math.round(message ? reste : trajet(maintenant))));
 }
 relever();

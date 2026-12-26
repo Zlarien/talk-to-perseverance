@@ -1,7 +1,8 @@
-// npm run check : les règles du jeu, et ce que la page comprend quand on lui parle.
+// npm run check : les règles du jeu, et ce que la page comprend quand on lui parle. Avec `en`, ce qu'elle comprend en anglais.
 import assert from 'node:assert/strict';
 import { comprendre } from '../src/ecoute.ts';
 import { creerPartie, duree, PENALITE } from '../src/jeu.ts';
+import { EN } from '../src/langue.ts';
 import { PIECES } from '../src/pieces.ts';
 import { APARTES, INDICE, REPLIQUES } from '../src/repliques.ts';
 
@@ -32,7 +33,7 @@ assert.deepEqual([partie.serie, partie.aider, partie.rang, partie.restantes[0]],
 assert.deepEqual([duree(41), duree(60), duree(72)], ['41 s', '1 min 0 s', '1 min 12 s']);
 
 // Ce que les gens disent, comme un navigateur l'écrit : sans ponctuation, parfois de travers.
-const PHRASES = {
+const FRANCAISES = {
   'dit demonte': ['démonte-toi', 'tu peux te démonter', 'mets-toi en morceaux', 'montre-moi tes pièces'],
   'faire jeu': ['je te remonte', 'je veux jouer', 'on fait un jeu'],
   'faire remonter': ['remonte-toi', 'range-toi', 'remets-toi en place'],
@@ -61,8 +62,39 @@ const PHRASES = {
   'piece microphones': ['tu as des oreilles'],
   'piece corps': ['tu as un cerveau'],
 };
+const ANGLAISES = {
+  'dit demonte': ['take yourself apart', 'can you come apart', 'break into pieces', 'show me your parts', 'open up'],
+  'faire jeu': ['I’ll rebuild you', 'I’ll put you back together', 'let’s play a game', 'I want to play'],
+  'faire remonter': ['put yourself back together', 'reassemble', 'close up'],
+  'faire visite': ['I’m new to this', 'explain everything', 'I know nothing about this', 'what’s a rover', 'who are you'],
+  'faire stop': ['stop', 'be quiet', 'shut up'],
+  'dit laser': ['let me hear your laser', 'fire the laser'],
+  'dit vie': ['have you found life', 'are there aliens', 'is there life on Mars', 'did you meet any Martians'],
+  'dit ou': ['where are you', 'where is Jezero Crater'],
+  'dit oeil': ['what’s that big eye', 'what is SuperCam'],
+  'dit foreuse': ['show me your drill'],
+  'dit energie': ['where do you get your power', 'do you run on batteries', 'how do you recharge'],
+  'dit echantillons': ['how many samples do you have', 'do you collect rocks'],
+  'dit vitesse': ['are you fast', 'how fast can you go', 'move'],
+  'dit message': ['send a message to Earth'],
+  'dit auteur': ['who built you', 'who made this, a student', 'is he looking for an internship'],
+  'dit grand': ['how big are you', 'how much do you weigh', 'how tall are you'],
+  'dit bonjour': ['hello', 'hi there', 'how are you'],
+  'dit merci': ['thank you', 'thanks', 'goodbye'],
+  'dit blague': ['tell me a joke', 'I love you'],
+  'piece bras': ['show me your arm'],
+  'piece antennes': ['how do you talk to Earth', 'show me your antennas'],
+  'piece rimfax': ['what’s your radar'],
+  'piece mastcamz': ['show me your eyes', 'do you take photos'],
+  'piece roues': ['show me your wheels'],
+  'piece mat': ['show me your head'],
+  'piece microphones': ['do you have ears', 'can you hear me'],
+  'piece corps': ['do you have a brain'],
+};
+const PHRASES = EN ? ANGLAISES : FRANCAISES;
+const AILLEURS = EN ? ['what time is it in Tokyo', 'I would like a pizza', ''] : ['quelle heure est-il à Tokyo', 'je voudrais une pizza', ''];
 for (const [attendu, phrases] of Object.entries(PHRASES)) for (const p of phrases) assert.equal(comprendre(p)?.join(' '), attendu, `« ${p} »`);
-for (const p of ['quelle heure est-il à Tokyo', 'je voudrais une pizza', '']) assert.equal(comprendre(p), null, `« ${p} »`);
+for (const p of AILLEURS) assert.equal(comprendre(p), null, `« ${p} »`);
 
 // Chaque règle mène à quelque chose qui existe, et chaque phrase affichée se comprend aussi à voix haute.
 const dits = [...REPLIQUES, ...APARTES].map((r) => r.id);
@@ -73,4 +105,4 @@ for (const attendu of Object.keys(PHRASES)) {
 }
 for (const { id, question, lieu } of REPLIQUES) if (lieu !== 'ar') assert.equal(comprendre(question)?.[1], id, question);
 
-console.log(`Jeu : ${mobiles.length} pièces remises en place, dans l’ordre. Écoute : ${Object.values(PHRASES).flat().length} phrases comprises, 3 refusées.`);
+console.log(`Jeu : ${mobiles.length} pièces remises en place, dans l’ordre. Écoute${EN ? ' en anglais' : ''} : ${Object.values(PHRASES).flat().length} phrases comprises, 3 refusées.`);

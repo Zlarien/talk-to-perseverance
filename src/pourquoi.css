@@ -75,6 +75,10 @@ footer ::selection {
   font-size: 0.9375rem;
 }
 
+.signature a {
+  white-space: nowrap;
+}
+
 #plan > section {
   padding-block: 2rem 3rem;
 }

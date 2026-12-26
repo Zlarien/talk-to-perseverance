@@ -1,6 +1,9 @@
 // « Parler », pour tout le monde : le navigateur écrit ce que tu dis, et la page cherche quoi répondre. Ni clé, ni serveur à nous.
 // L'intelligence est modeste, et c'est voulu : une phrase qu'elle ne reconnaît pas est avouée, jamais devinée.
 
+import { REGLES_EN } from './anglais.ts';
+import { EN, t } from './langue.ts';
+
 /** Ce que tu veux : une phrase du rover, une pièce, ou une commande de la page. */
 export type Compris = ['dit' | 'piece' | 'faire', string];
 
@@ -14,7 +17,7 @@ const aplatir = (texte: string) =>
     .trim();
 
 // L'ordre compte : la première règle qui reconnaît la phrase l'emporte.
-const REGLES: [RegExp, ...Compris][] = [
+const FRANCAISES: [RegExp, ...Compris][] = [
   [/\b(jeu|jouer|joue|jouons|defi)\b|\bje (te|vais te|veux te) (remonte|reconstrui)|on te remonte/, 'faire', 'jeu'],
   [/\b(stop|arrete|tais toi|chut|silence)/, 'faire', 'stop'],
   [/remonte|referme|rassemble|range|recolle|remets toi/, 'faire', 'remonter'],
@@ -49,6 +52,7 @@ const REGLES: [RegExp, ...Compris][] = [
   [/merci|bravo|super|genial|au revoir|a bientot/, 'dit', 'merci'],
   [/blague|drole|rire|je t aime|marie/, 'dit', 'blague'],
 ];
+const REGLES = EN ? REGLES_EN : FRANCAISES;
 
 /** `null` : on n'a pas compris, et on le dit. */
 export function comprendre(texte: string): Compris | null {
@@ -76,9 +80,9 @@ interface Reconnaissance {
 type Constructeur = new () => Reconnaissance;
 
 const REFUS: Record<string, string> = {
-  'not-allowed': 'Micro refusé. Autorise-le à gauche de la barre d’adresse, ou choisis une phrase.',
-  'audio-capture': 'Aucun micro trouvé. Choisis une phrase, il te répond pareil.',
-  'no-speech': 'Je n’ai rien entendu. Touche « Parler », puis parle tout de suite.',
+  'not-allowed': t('Micro refusé. Autorise-le à gauche de la barre d’adresse, ou choisis une phrase.', 'Microphone blocked. Allow it to the left of the address bar, or pick a line.'),
+  'audio-capture': t('Aucun micro trouvé. Choisis une phrase, il te répond pareil.', 'No microphone found. Pick a line, it answers just the same.'),
+  'no-speech': t('Je n’ai rien entendu. Touche « Parler », puis parle tout de suite.', 'I heard nothing. Tap “Talk”, then speak right away.'),
 };
 
 interface Options {
@@ -110,7 +114,7 @@ export function creerEcoute({ surTexte, surEtat }: Options) {
       const moi = (moteur = new Moteur());
       let dit = '';
       let message: string | undefined;
-      moi.lang = 'fr-FR';
+      moi.lang = t('fr-FR', 'en-US');
       moi.interimResults = true;
       moi.maxAlternatives = 3;
       moi.onresult = ({ results }) => {
@@ -120,7 +124,7 @@ export function creerEcoute({ surTexte, surEtat }: Options) {
         surTexte(dit, false);
       };
       moi.onerror = ({ error }) => {
-        if (error !== 'aborted') message = REFUS[error] ?? 'Ton navigateur n’a pas pu écrire ce que tu dis. Choisis une phrase, il te répond pareil.';
+        if (error !== 'aborted') message = REFUS[error] ?? t('Ton navigateur n’a pas pu écrire ce que tu dis. Choisis une phrase, il te répond pareil.', 'Your browser could not write down what you said. Pick a line, it answers just the same.');
       };
       moi.onend = () => {
         if (moteur === moi) moteur = null;

@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   preview: { allowedHosts: ['.trycloudflare.com'] }, // le lien temporaire de `npm run telephone`
   build: {
-    rolldownOptions: { input: ['index.html', 'pourquoi.html'] },
+    rolldownOptions: { input: ['index.html', 'pourquoi.html', 'en.html', 'why.html'] },
     chunkSizeWarningLimit: 900,
     license: { fileName: 'licences.txt' }, // meshoptimizer, copié dans three, a la sienne dans public/
   },

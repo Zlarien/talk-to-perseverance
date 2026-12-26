@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Why take a Mars robot apart in your living room?</title>
+    <meta name="description" content="Exploded views and augmented reality, explained at three levels with a NASA rover. What they are good for in a company, who did what, what is verified and what is not." />
+    <meta name="author" content="Mohamed-Zayim Ahamada Soilihi" />
+    <meta name="theme-color" content="#1b5c92" />
+    <link rel="canonical" href="%VITE_SITE%/why" />
+    <link rel="alternate" hreflang="fr" href="%VITE_SITE%/pourquoi" />
+    <link rel="alternate" hreflang="en" href="%VITE_SITE%/why" />
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icone-180.png" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="%VITE_SITE%/why" />
+    <meta property="og:title" content="Why take a Mars robot apart in your living room?" />
+    <meta property="og:description" content="Exploded views and augmented reality, explained at three levels with a NASA rover." />
+    <meta property="og:image" content="%VITE_SITE%/apercu-pourquoi-en.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Perseverance rover in an exploded view on a blue background: head, neck, battery, body, arm, hand and wheels, separated and labeled." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" href="/node_modules/@fontsource/b612/files/b612-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource/b612/files/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="module" src="/src/pourquoi.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div id="plan">
+      <header data-vue="entier">
+        <h1>Why take a Mars robot apart in your living room?</h1>
+        <p>
+          To understand a machine, you walk around it, then you open it up. This one weighs a ton and drives on Mars. Here, you put it in your room, you take it apart, and it tells you what each part does.
+        </p>
+        <p class="appels"><a class="parler" href="/en">Talk to the rover</a> <a href="mailto:mohamed@buildaitoday.dev?subject=The%20Perseverance%20rover">Email me</a></p>
+        <p class="signature">
+          Student project by Mohamed-Zayim Ahamada Soilihi, not affiliated with NASA. I’m looking for an internship, 3&nbsp;months from April&nbsp;2027. <a href="#auteur">Who did what?</a> <a href="/pourquoi" hreflang="fr" lang="fr">Français</a>
+        </p>
+      </header>
+
+      <!-- Onze calques d'une même image, un par groupe de pièces : rendus une fois avec src/rover.ts, écartés ici pendant la lecture -->
+      <div id="vue">
+        <div id="dessin" data-vue="entier" role="img" aria-label="The Perseverance rover: first in one piece, then taken apart into labeled parts, then standing next to a door that is shorter than it is.">
+          <div id="rover">
+            <svg class="porte" viewBox="0 0 1180 1120" aria-hidden="true"><path d="M1022 939 1035 446.5 1243 446.5 1225 939Z" /><circle cx="1060" cy="712" r="9" /></svg>
+            <img class="roues-loin" src="/pourquoi/roues-loin.webp" width="480" height="245" alt="" />
+            <img class="suspension-loin" src="/pourquoi/suspension-loin.webp" width="444" height="286" alt="" />
+            <img class="generateur" src="/pourquoi/generateur.webp" width="280" height="263" alt="" />
+            <img class="antennes" src="/pourquoi/antennes.webp" width="356" height="176" alt="" />
+            <img class="corps" src="/pourquoi/corps.webp" width="569" height="331" alt="" />
+            <img class="mat" src="/pourquoi/mat.webp" width="154" height="229" alt="" />
+            <img class="tete" src="/pourquoi/tete.webp" width="150" height="130" alt="" />
+            <img class="suspension" src="/pourquoi/suspension.webp" width="442" height="354" alt="" />
+            <img class="roues" src="/pourquoi/roues.webp" width="468" height="273" alt="" />
+            <img class="bras" src="/pourquoi/bras.webp" width="322" height="283" alt="" />
+            <img class="main" src="/pourquoi/main.webp" width="195" height="109" alt="" />
+            <svg class="traits" viewBox="0 0 1180 1120" aria-hidden="true"><path d="M590 84H500M185 92V120M570 300 440 330M100 300 150 372M750 300 690 480M1085 330 1062 388M1078 830 1058 745M100 590 118 632M560 1040 500 1010" /></svg>
+            <span class="nom n-tete">Head</span>
+            <span class="nom n-antennes">Antennas</span>
+            <span class="nom n-mat">Neck</span>
+            <span class="nom n-generateur">Battery</span>
+            <span class="nom n-corps">Body</span>
+            <span class="nom n-main">Hand</span>
+            <span class="nom n-bras">Arm</span>
+            <span class="nom n-suspension">Suspension</span>
+            <span class="nom n-roues">Wheels</span>
+            <span class="cote c-rover">The rover: 2.2&nbsp;m tall</span>
+            <span class="cote c-porte">A door: 2.04&nbsp;m</span>
+          </div>
+        </div>
+        <div id="niveaux" role="radiogroup" aria-labelledby="niveaux-titre">
+          <p id="niveaux-titre">Explain it like I’m</p>
+          <label><input type="radio" name="niveau" value="simple" checked />A beginner</label>
+          <label><input type="radio" name="niveau" value="precis" />Curious</label>
+          <label><input type="radio" name="niveau" value="expert" />An expert</label>
+        </div>
+      </div>
+
+      <section data-vue="entier">
+        <h2>What is it?</h2>
+        <div class="simple">
+          <p>A rover is a robot on wheels, sent where nobody can go. Perseverance is the size of a car. NASA landed it on Mars in 2021, and it is looking there for traces of very ancient life.</p>
+          <p>Here, you get a 3D copy of it. Pick a line, it answers out loud. Tap a part, it tells you what it’s for.</p>
+        </div>
+        <div class="precis">
+          <p>Perseverance landed on February&nbsp;18, 2021 in Jezero Crater, once a lake. It is 3&nbsp;m long and weighs 1,025&nbsp;kg. It analyzes rocks on the spot, and keeps pieces of them in tubes.</p>
+          <p>NASA gives away its 3D model. Here, it is split into 17&nbsp;parts, each explained at three levels, always with the address of the page where the fact is written. The voice is synthetic, recorded in advance.</p>
+          <p class="lu">From: <a href="https://science.nasa.gov/mission/mars-2020-perseverance/rover-components/" target="_blank" rel="noopener">NASA, the components</a>; <a href="https://science.nasa.gov/mission/mars-2020-perseverance/" target="_blank" rel="noopener">NASA, the mission</a></p>
+        </div>
+        <div class="expert">
+          <p>A static page, with no server and no key. three.js displays NASA’s model, brought down from 11.7 to 1.8&nbsp;MB and from 249 to 77&nbsp;draw calls per frame. Each part has its own coordinate frame: it moves, fades and gets tapped on its own.</p>
+          <p>With “Talk”, the browser writes down your sentence, and the page looks in it for a question it knows. Run locally, the French page connects to a live voice model, which calls the same functions as the buttons.</p>
+          <p class="lu"><a href="https://github.com/Zlarien/talk-to-perseverance" target="_blank" rel="noopener">The code is public</a></p>
+        </div>
+      </section>
+
+      <section data-vue="eclate">
+        <h2>Why take it apart?</h2>
+        <div class="simple">
+          <p>Closed, it’s a big box on wheels. Open it up, and you see every part, and what it sits next to. It’s the drawing in a furniture manual, except that you walk around it and tap whatever you want to understand.</p>
+          <p>When you think you’ve got it, you put it back together. The rover gives the clues, the clock is running.</p>
+        </div>
+        <div class="precis">
+          <p>This kind of drawing is called an exploded view. Leonardo da Vinci was already drawing one around 1480. It shows hidden parts and their neighbors at a glance, but not the order of assembly.</p>
+          <p>In a 2004 study on a TV stand, people who had a single exploded view and some text got annoyed: the order wasn’t there. The authors then had a program draw each step. It took 35% less time, on average, than with the manufacturer’s manual or a handmade one. That’s why this rover goes back together one part at a time.</p>
+          <p class="lu">From: <a href="https://www.lindahall.org/about/news/scientist-of-the-day/leonardo-da-vinci/" target="_blank" rel="noopener">Linda Hall Library</a>; <a href="https://www.tc.columbia.edu/faculty/bt2158/faculty-profile/files/esforautomatedgenerationofassemblyinstructions.pdf" target="_blank" rel="noopener">the 2004 study</a></p>
+        </div>
+        <div class="expert">
+          <p>Each part has an offset vector, in meters, tuned by hand so that no part hides another. That works for 17&nbsp;parts, not for 4,000.</p>
+          <p>Beyond that, you have to compute which part blocks which, then derive the order of disassembly. Researchers did it in 2008 for exploded views you can manipulate, with about fifty parts at most. That computation is not in this project.</p>
+          <p class="lu">From: <a href="https://grail.cs.washington.edu/projects/exview3D/exview3D-SIG08.pdf" target="_blank" rel="noopener">Li and coauthors, 2008</a></p>
+        </div>
+      </section>
+
+      <section data-vue="porte">
+        <h2>Why put it in your room?</h2>
+        <div class="simple">
+          <p>Because a photo doesn’t tell you its size. It arrives in your room as a small model. On Android, tap “Full size”: it is 3&nbsp;m long, its head is higher than the door, and you realize it won’t be leaving any time soon.</p>
+          <p>Your phone films the room and draws the rover on top. The picture stays with you. You walk around it, it keeps its place. That’s augmented reality.</p>
+        </div>
+        <div class="precis">
+          <p>The name dates from 1992. Two Boeing researchers gave it to a see-through headset, still on the drawing board, that would display its instructions on the aircraft being assembled. Today, a phone and a web page are enough to put a rover in a living room.</p>
+          <p>On a compatible Android phone, the rover stands on the floor, talks, comes apart and grows to 1:1 scale. On iPhone, Apple’s viewer gets a 39&nbsp;cm model, silent and in one piece. Not everything has been tried on a real phone yet: <a href="#preuves">details below</a>.</p>
+          <p class="lu">From: <a href="https://www.mona.uwi.edu/halls/sites/default/files/halls/00183317.pdf" target="_blank" rel="noopener">the 1992 paper</a>; <a href="https://developers.google.com/ar/devices" target="_blank" rel="noopener">Google, supported phones</a></p>
+        </div>
+        <div class="expert">
+          <p>On Android, WebXR casts a ray at the floor, then creates an anchor. On every frame, the rover takes the anchor’s position and heading again, because ARCore corrects its map of the room while you walk. If the phone loses track, the rover disappears instead of sticking to the screen.</p>
+          <p>Two limits: your furniture doesn’t hide it, and the WebXR augmented reality module is still a W3C draft.</p>
+          <p class="lu">From: <a href="https://www.w3.org/TR/webxr-ar-module-1/" target="_blank" rel="noopener">W3C, the module</a>; <a href="https://github.com/Zlarien/talk-to-perseverance/blob/main/src/ar.ts" target="_blank" rel="noopener">the code, in ar.ts</a></p>
+        </div>
+      </section>
+      </div>
+
+    <!-- Le reste tient dans le cartouche du plan : une case par question -->
+    <div id="feuille">
+      <section class="terre">
+        <h2>And on Earth, what is it good for?</h2>
+        <p>Showing a machine that isn’t there, to a customer or to a technician who is just starting out. Or, in front of the real one, guiding the hands. Five real cases:</p>
+        <ol>
+          <li><time>1992</time><h3>Boeing</h3><p>A demonstration, with a head-worn display, shows where to run the cables of an aircraft. It’s a test board, not the workshop yet.</p><a href="https://www.mona.uwi.edu/halls/sites/default/files/halls/00183317.pdf" target="_blank" rel="noopener">The paper</a></li>
+          <li><time>2016</time><h3>Airbus</h3><p>In the fuselage of the A380, a very large airliner, checking the brackets goes from three weeks to three days. The claim comes from Testia, an Airbus subsidiary.</p><a href="https://www.airframer.com/news/release/33285" target="_blank" rel="noopener">The press release</a></li>
+          <li><time>2017</time><h3>IKEA</h3><p>More than 2,000&nbsp;products to place in your home, at the right size, before you buy.</p><a href="https://www.ikea.com/fr/fr/files/pdf/32/55/3255693e/cp-la_realite_augmentee_ikea_place_20170929.pdf" target="_blank" rel="noopener">The press release, in French</a></li>
+          <li><time>2020</time><h3>Lockheed Martin</h3><p>On the Orion spacecraft, an 8-hour task can drop to 45&nbsp;minutes, according to the company.</p><a href="https://www.nasa.gov/missions/artemis/orion/using-augmented-reality-to-prepare-orion-hardware-for-artemis-ii-crewed-mission/" target="_blank" rel="noopener">NASA’s article</a></li>
+          <li><time>2021</time><h3>NASA</h3><p>On the space station, Megan McArthur replaces a part while wearing a headset. On the ground, engineers see what she sees.</p><a href="https://www.nasa.gov/missions/station/upgrading-the-space-stations-cold-atom-lab-with-mixed-reality/" target="_blank" rel="noopener">NASA’s article</a></li>
+        </ol>
+        <p>This page only does the first half: showing the machine when it isn’t there. Guiding the hands means recognizing the real one, and it can’t do that.</p>
+      </section>
+
+      <section class="machine">
+        <h2>What if it were your machine?</h2>
+        <p>The rover is here because everyone recognizes it. In its place, the page can show a pump, a bike or a press. It takes:</p>
+        <ul>
+          <li>a 3D file where the parts are separate: the software it was designed in can export one;</li>
+          <li>two sentences per part, checked by someone who knows the machine;</li>
+          <li>the order of assembly.</li>
+        </ul>
+        <p>Without a 3D file, the machine has to be modeled first. With several thousand parts, it has to be simplified first. And the page doesn’t know whether the real machine is running, overheating or leaking: following it live is a digital twin, and that’s another trade.</p>
+        <p><a class="fort" href="mailto:mohamed@buildaitoday.dev?subject=A%20machine%20to%20show">Got a machine to show? Email me.</a></p>
+      </section>
+
+      <figure class="extrait">
+        <figcaption>One part, as it is written in the project:</figcaption>
+        <dl class="simple">
+          <dt>Its name</dt>
+          <dd>Hand</dd>
+          <dt>Where it goes when the rover opens up</dt>
+          <dd>40&nbsp;cm to the side, 55&nbsp;cm up, 60&nbsp;cm forward</dd>
+          <dt>What the rover says about it</dt>
+          <dd>My hand. Like a Swiss Army knife, it holds several tools: one to drill, others to examine the rock.</dd>
+          <dt>The clue in the game</dt>
+          <dd>What holds all my tools.</dd>
+        </dl>
+        <pre class="initie"><code><span>id: 'tourelle',</span>
+<span>nom: 'Turret',</span>
+<span>surnom: 'Hand',</span>
+<span>ecart: [0.4, 0.55, 0.6],</span>
+<span>simple: 'My hand. Like a Swiss Army knife, it holds several tools: one to drill, others to examine the rock.',</span>
+<span>indice: 'What holds all my tools.',</span></code></pre>
+        <p><span class="initie">Where it goes when the rover opens up, what the rover tells a beginner about it, and the clue in the game.</span> <a href="https://github.com/Zlarien/talk-to-perseverance/blob/main/src/anglais.ts" target="_blank" rel="noopener">See all 17&nbsp;parts</a></p>
+      </figure>
+
+      <section class="auteur" id="auteur">
+        <h2>Who did what?</h2>
+        <dl>
+          <dt>Me</dt>
+          <dd>The idea of mixing 3D, voice and augmented reality, the choice of the rover, the beginner mode and the tests on a real phone.</dd>
+          <dt>Claude Code</dt>
+          <dd>Writing the code, from my instructions.</dd>
+          <dt>NASA</dt>
+          <dd>The 3D model, the photo of Mars, the laser sound and the facts. It took no part in the project.</dd>
+        </dl>
+        <p>To read code I wrote myself: <a href="https://github.com/Zlarien/42ParisPiscineAout2026" target="_blank" rel="noopener">the 71&nbsp;exercises I passed at the Piscine, 42’s entrance bootcamp</a>, in C, shell and git. I spent 26&nbsp;days there, and scored 87 out of 100 on the final exam.</p>
+      </section>
+
+      <section class="preuves" id="preuves">
+        <h2>What is verified, and what is not</h2>
+        <div>
+          <h3>Verified</h3>
+          <ul>
+            <li>The model is lighter: it weighs 1.8&nbsp;MB, versus 11.7 at NASA, and takes 77&nbsp;draw calls, versus 249.</li>
+            <li>The 65&nbsp;recorded answers: a test fails if one of them contains a number, in digits, that is neither in the checked facts nor given with a source.</li>
+            <li>On a real Android phone, the rover stands on the floor. The version where it answers live, in French, was tried on that phone, and it works. It is not online: here, its answers are recorded.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not yet</h3>
+          <ul>
+            <li>On a real phone: coming apart, the game and the 1:1 scale. They work on a simulated phone.</li>
+            <li>On a real iPhone: nothing. An automatic check says the model file is good, and that’s all.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panne">
+        <h2>The rover was moving on its own</h2>
+        <p>First try on my phone, in a spot that was too cramped. The rover holds to the floor, then moves forward in a strange way.</p>
+        <p>Three bugs could explain it. Tapped twice while being placed, its body left its wheels and came toward me. When the phone lost track, the rover stayed glued to the screen and followed my hand. And when the phone corrected its map of the room, the page forgot to turn the rover along with it.</p>
+        <p>All three are fixed, and checked on a simulated phone. Which one did I see that day? I don’t know. The test on the real phone still has to be redone.</p>
+      </section>
+
+      <footer>
+        <h2>Mohamed-Zayim Ahamada Soilihi</h2>
+        <p>I’m a third-year computer science student at Université d’Évry Paris-Saclay, and a student at 42&nbsp;Paris. I’m looking for a software development internship in the Paris area, 3&nbsp;months from mid-April&nbsp;2027.</p>
+        <p class="appels">
+          <a class="parler" href="mailto:mohamed@buildaitoday.dev?subject=April%202027%20internship">Email me</a>
+          <a href="https://portfolio.buildaitoday.dev/cv-en.pdf" target="_blank" rel="noopener">My CV</a>
+          <button id="copier" type="button">Copy for a colleague</button>
+        </p>
+        <p id="copie" role="status"></p>
+        <p class="liens">
+          <a href="https://www.linkedin.com/in/mo-zayim-aha" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://portfolio.buildaitoday.dev/en/" target="_blank" rel="noopener">Portfolio</a>
+          <a href="https://github.com/Zlarien/talk-to-perseverance" target="_blank" rel="noopener">Code</a>
+          <a href="/en">The rover</a>
+        </p>
+        <p class="lu">3D model: NASA/JPL-Caltech. The code is under the MIT license.</p>
+      </footer>
+    </div>
+    </main>
+  </body>
+</html>

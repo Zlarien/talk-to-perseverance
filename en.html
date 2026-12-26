@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Talk to Perseverance: NASA’s rover, in 3D and in your room</title>
+    <meta name="description" content="A robot the size of a car, sent to Mars by NASA. It explains everything out loud. Take it apart, put it back together, stand it in your living room. Student project, not affiliated with NASA." />
+    <meta name="author" content="Mohamed-Zayim Ahamada Soilihi" />
+    <meta name="theme-color" content="#9b8a78" />
+    <link rel="canonical" href="%VITE_SITE%/en" />
+    <link rel="alternate" hreflang="fr" href="%VITE_SITE%/" />
+    <link rel="alternate" hreflang="en" href="%VITE_SITE%/en" />
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icone-180.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="%VITE_SITE%/en" />
+    <meta property="og:title" content="Talk to Perseverance" />
+    <meta property="og:description" content="NASA’s robot explains everything out loud. Take it apart, rebuild it against the clock, stand it in your living room." />
+    <meta property="og:image" content="%VITE_SITE%/apercu-en.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Perseverance rover in 3D on the ground of Mars. Someone says: Show me your drill. It answers: In your living room, I’ll behave." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" href="/node_modules/@fontsource/b612/files/b612-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource/b612/files/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/modeles/rover.glb" as="fetch" crossorigin />
+    <link rel="preload" href="/decor/jezero.webp" as="fetch" crossorigin />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+    <canvas id="scene" tabindex="0" role="img" aria-label="The Perseverance rover in 3D on the ground of Mars. On a keyboard, the arrows turn it, plus and minus move it closer and farther away."></canvas>
+
+    <div id="interface" data-mode="3d" data-fiche="" data-demonte="false" data-panneau="">
+      <header>
+        <h1>Talk to Perseverance</h1>
+        <p>A robot the size of a car, sent to Mars by NASA. Turn your sound on, pick a line: it&nbsp;answers&nbsp;you.</p>
+        <p id="signature">
+          Student project by <span><button id="qui" type="button">Mohamed-Zayim Ahamada Soilihi</button>,</span> not affiliated with&nbsp;NASA.
+          I’m&nbsp;looking for an internship, 3&nbsp;months from April&nbsp;2027. <a href="/why">Why this project?</a> <a href="/" hreflang="fr" lang="fr">Français</a>
+        </p>
+      </header>
+
+      <p id="consigne" role="status"></p>
+      <noscript><p id="sans-script">The 3D view needs JavaScript. Turn it on, then reload the page.</p></noscript>
+
+      <div id="sortie">
+        <button id="replacer" type="button">Place again</button>
+        <button id="quitter" type="button">Exit</button>
+      </div>
+
+      <div id="sous-titres" role="group" aria-label="Subtitles">
+        <p class="toi"><span id="texte-toi"></span></p>
+        <p class="rover"><span id="texte-rover"></span></p>
+      </div>
+
+      <div id="repliques" role="group" aria-label="Choose what you say to it"></div>
+
+      <section id="cartouche" aria-label="Card and controls">
+        <div class="fiche" id="fiche-piece">
+          <h2 id="nom">Perseverance</h2>
+          <span id="echelle"></span>
+          <p id="fait">I’m looking for traces of very ancient life, at the bottom of a lake that vanished long ago.</p>
+          <dl id="savoir" hidden>
+            <div><dt>Where is it from?</dt><dd id="origine"></dd></div>
+            <div id="sur-terre"><dt>And on Earth?</dt><dd id="terre"></dd></div>
+          </dl>
+          <p id="credit"></p>
+        </div>
+
+        <div class="fiche" id="fiche-auteur" hidden>
+          <h2>Mohamed-Zayim Ahamada Soilihi</h2>
+          <p>
+            I’m a third-year computer science student at Université d’Évry Paris-Saclay, and a student at 42 Paris. I’m looking for a software development internship in the Paris area, 3 months from mid-April 2027.
+          </p>
+          <p class="liens">
+            <a href="mailto:mohamed@buildaitoday.dev?subject=The%20Perseverance%20rover">Email</a>
+            <a href="https://portfolio.buildaitoday.dev/cv-en.pdf" target="_blank" rel="noopener">CV</a>
+            <a href="https://www.linkedin.com/in/mo-zayim-aha" target="_blank" rel="noopener">LinkedIn</a>
+            <a href="https://portfolio.buildaitoday.dev/en/" target="_blank" rel="noopener">Portfolio</a>
+            <a href="https://github.com/Zlarien/talk-to-perseverance" target="_blank" rel="noopener">Code</a>
+          </p>
+          <p>
+            Here, the idea, the choice of the rover and the tests on a real phone are mine. The code is written with Claude Code. To read code I wrote myself: <a href="https://github.com/Zlarien/42ParisPiscineAout2026" target="_blank" rel="noopener">my 71 exercises from the Piscine, 42’s entrance bootcamp</a>, in C.
+          </p>
+          <details id="credits">
+            <summary>Credits</summary>
+            3D model: NASA/JPL-Caltech. Photo of Mars, retouched and extended by mirroring: NASA/JPL-Caltech/MSSS/ASU.
+            <a href="https://www.nasa.gov/sounds-from-beyond/" target="_blank" rel="noopener">Laser sound</a>, excerpt with the volume raised:
+            NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaero. The rover’s voice is synthetic. <a href="/licences.txt" target="_blank">Code licenses</a>.
+          </details>
+        </div>
+
+        <div id="niveaux" role="radiogroup" aria-labelledby="niveaux-titre">
+          <p id="niveaux-titre">Explain it like I’m</p>
+          <label><input type="radio" name="niveau" value="simple" />A beginner</label>
+          <label><input type="radio" name="niveau" value="precis" />Curious</label>
+          <label><input type="radio" name="niveau" value="expert" />An expert</label>
+        </div>
+
+        <!-- La visite, le jeu et son résultat : un seul panneau, rempli par src/parcours.ts -->
+        <div id="panneau" role="group" aria-labelledby="panneau-titre" aria-describedby="panneau-texte">
+          <div class="fiche">
+            <h2 id="panneau-titre"></h2>
+            <span id="panneau-temps"></span>
+            <progress id="panneau-part" max="1" value="0" aria-labelledby="panneau-titre"></progress>
+            <p id="panneau-texte"></p>
+            <p id="panneau-mot" role="status"></p>
+          </div>
+          <div class="commandes" id="panneau-boutons"></div>
+        </div>
+
+        <!-- Calculé dans la page, sans rien demander à personne : src/mars.ts -->
+        <dl id="releves" aria-label="On Mars, right now">
+          <div><dt>Day on Mars</dt><dd id="sol"></dd></div>
+          <div><dt>Time there</dt><dd id="heure"></dd></div>
+          <div><dt id="trajet-titre"></dt><dd id="trajet"></dd></div>
+        </dl>
+
+        <form class="choix" id="choisir">
+          <label id="choix-titre" for="choix">See a part</label>
+          <select id="choix" disabled><option value="">Choose</option></select>
+          <button id="repondre" hidden>Answer</button>
+        </form>
+        <div class="commandes" id="commandes">
+          <button id="micro" type="button" disabled hidden>Talk</button>
+          <button id="demonter" type="button" disabled>Take apart</button>
+          <button id="taille" type="button" disabled>Full size</button>
+          <button id="ar" type="button" disabled>View in room</button>
+        </div>
+      </section>
+
+      <pre id="diag" hidden></pre>
+    </div>
+    </main>
+
+    <dialog id="poser" closedby="any" aria-labelledby="poser-titre">
+      <h2 id="poser-titre">Put the rover in your room</h2>
+      <p id="poser-texte"></p>
+      <div id="qr"></div>
+      <div class="deux">
+        <button id="fermer" type="button">Close</button>
+        <button id="ouvrir" type="button" hidden>Let’s go</button>
+      </div>
+    </dialog>
+
+    <!-- Pour l'iPhone : un lien rel="ar" autour d'une image ouvre la réalité augmentée d'Apple -->
+    <a id="iphone" rel="ar" href="/modeles/rover.usdz" hidden><img src="/icone.svg" alt="" /></a>
+  </body>
+</html>

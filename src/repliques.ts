@@ -1,6 +1,10 @@
-// Tout ce que le rover dit sans micro : enregistré une fois, avec sa voix, dans public/voix/<id>.mp3.
-// Après une retouche, `npm run enregistrer` refait les sons ; `npm run check` échoue tant qu'un son ne dit plus son texte.
+// Tout ce que le rover dit sans micro : enregistré une fois, avec sa voix, dans public/voix/<id>.mp3, et en anglais dans public/voix/en/.
+// Après une retouche, `npm run enregistrer` refait les sons (en anglais : `npm run enregistrer en`) ; `npm run check` échoue tant qu'un son ne dit plus son texte.
+import { DITS_EN } from './anglais.ts';
+import { EN, t } from './langue.ts';
 import { PIECES } from './pieces.ts';
+
+export const DOSSIER = t('voix', 'voix/en');
 
 /** Une phrase du rover. */
 export interface Dit {
@@ -24,7 +28,10 @@ export interface Replique extends Dit {
 const MISSION = 'https://science.nasa.gov/mission/mars-2020-perseverance/';
 const COMPOSANTS = `${MISSION}rover-components/`;
 
-export const REPLIQUES: Replique[] = [
+/** Dans la langue de la page : les mêmes actions et les mêmes sources, avec d'autres mots. */
+const traduire = <T extends Dit>(dits: T[]): T[] => (EN ? dits.map((d) => ({ ...d, ...DITS_EN[d.id] })) : dits);
+
+export const REPLIQUES = traduire<Replique>([
   {
     id: 'demonte',
     question: 'Démonte-toi.',
@@ -106,10 +113,10 @@ export const REPLIQUES: Replique[] = [
     reponse: 'Moi, la NASA. Cette page, un étudiant en informatique. Il cherche un stage, et lui, il répond aux messages.',
     action: ['presenter_auteur', {}],
   },
-];
+]);
 
 /** « Explique-moi tout » : une minute pour quelqu'un qui n'y connaît rien. Une question à la fois, sans un mot savant. */
-export const VISITE: Replique[] = [
+export const VISITE = traduire<Replique>([
   {
     id: 'visite-rover',
     question: 'C’est quoi, un rover ?',
@@ -163,24 +170,24 @@ export const VISITE: Replique[] = [
     reponse: 'À connaître une machine avant d’y toucher : où est la pièce, à quoi elle sert, comment on la remonte. Sans rien casser.',
     action: ['demonter', { ouvert: true }],
   },
-];
+]);
 
 /** Ce qu'il répond quand tu lui parles pour de vrai, et qu'aucune phrase de la page ne correspond. */
-export const APARTES: Dit[] = [
+export const APARTES = traduire<Dit>([
   { id: 'bonjour', reponse: 'Bonjour. Ici Mars. Pose-moi une question, ou démonte-moi.' },
   { id: 'merci', reponse: 'De rien. C’est calme, ici. Ça me fait de la visite.' },
   { id: 'blague', reponse: 'Je cherche de la vie depuis des années. Et c’est toi qui me trouves.' },
   { id: 'grand', reponse: '3 mètres de long, et plus d’une tonne. Pose-moi chez toi, tu verras.' },
   { id: 'incompris-1', reponse: 'Ça, je ne l’ai pas en mémoire. Choisis une phrase, ou demande-moi une pièce.' },
   { id: 'incompris-2', reponse: 'Je n’ai pas compris. Sur Mars, la réception est mauvaise.' },
-];
+]);
 
-/** Dite une fois posé chez toi, en réalité augmentée. */
-export const ARRIVEE: Dit = { id: 'arrivee', reponse: 'Bien arrivé. Chez toi, c’est plus petit que Mars.' };
-
-/** Le jeu est gagné : il remercie, puis il lâche un secret, un nouveau à chaque victoire. */
-export const GAGNE: Dit = { id: 'gagne', reponse: 'Tout est à sa place. Si je tombe en panne, je t’appelle.' };
-export const SECRETS: (Dit & { source: string })[] = [
+/** ARRIVEE : une fois posé chez toi, en réalité augmentée. GAGNE : le jeu est fini, il remercie, puis il lâche un secret, un nouveau à chaque victoire. */
+export const [ARRIVEE, GAGNE] = traduire<Dit>([
+  { id: 'arrivee', reponse: 'Bien arrivé. Chez toi, c’est plus petit que Mars.' },
+  { id: 'gagne', reponse: 'Tout est à sa place. Si je tombe en panne, je t’appelle.' },
+]);
+export const SECRETS = traduire<Dit & { source: string }>([
   {
     id: 'secret-parachute',
     reponse: 'Un secret : mon parachute portait un message codé, en zéros et en uns. Il disait : ose de grandes choses.',
@@ -206,7 +213,7 @@ export const SECRETS: (Dit & { source: string })[] = [
     reponse: 'Un secret : je roule avec une photo de famille. Une plaque montre les rovers venus avant moi.',
     source: 'https://science.nasa.gov/resource/rover-evolution-plate-artwork',
   },
-];
+]);
 
 /** Au niveau simple, il lit la fiche de la pièce que tu touches. */
 export const DE_PIECE: Record<string, Dit> = Object.fromEntries(PIECES.map((p) => [p.id, { id: `piece-${p.id}`, reponse: p.simple }]));

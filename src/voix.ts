@@ -1,7 +1,7 @@
 // La voix du rover : les réponses enregistrées, et la conversation en direct (micro vers Gemini Live, voix en retour, actions).
 import type { LiveServerMessage, Session } from '@google/genai';
 import { CONFIG, MODELE, VERSION_API } from './personnage.ts';
-import type { Dit } from './repliques.ts';
+import { type Dit, DOSSIER } from './repliques.ts';
 
 export type EtatVoix = 'fermee' | 'connexion' | 'ouverte';
 export type Qui = 'toi' | 'rover';
@@ -135,7 +135,7 @@ export function creerVoix({ code, surEtat, surTexte, surRecit, agir }: Options) 
     const moi = tour;
     const charger = async () => {
       const contexte = preparer();
-      const octets = await (await fetch(`/voix/${id}.mp3`)).arrayBuffer();
+      const octets = await (await fetch(`/${DOSSIER}/${id}.mp3`)).arrayBuffer();
       return { contexte, tampon: await contexte.decodeAudioData(octets) };
     };
     const son = await charger().catch(() => null);

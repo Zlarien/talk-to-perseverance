@@ -1,4 +1,4 @@
-// npm run enregistrer : fait dire à la voix du rover tout ce que contient src/repliques.ts, une fois pour toutes.
+// npm run enregistrer : fait dire à la voix du rover tout ce que contient src/repliques.ts, une fois pour toutes. En anglais : npm run enregistrer en
 // Ne refait que les sons absents ou dont le texte a changé. Demande GEMINI_KEY dans .env, et ffmpeg.
 // Le palier gratuit s'arrête à 10 demandes par jour et par modèle : MODELE=gemini-3.8-flash-lite-tts prend alors le relais, avec la même voix.
 import { spawnSync } from 'node:child_process';
@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { GoogleGenAI } from '@google/genai';
 import { CONFIG } from '../src/personnage.ts';
-import { DITS } from '../src/repliques.ts';
+import { DITS, DOSSIER } from '../src/repliques.ts';
 
 const MODELE = process.env.MODELE ?? 'gemini-3.8-flash-tts';
 const PAR_DEMANDE = 7; // le palier gratuit compte les demandes, pas les phrases : on en groupe sept, séparées par de longs silences
@@ -14,7 +14,7 @@ const ATTENTE = 21_000; // et il en accepte trois par minute
 const HZ = 24_000;
 
 const ia = new GoogleGenAI({ apiKey: process.env.GEMINI_KEY, httpOptions: { apiVersion: 'v1beta' } });
-for (const dossier of ['public/voix', 'brut/voix']) mkdirSync(dossier, { recursive: true });
+for (const dossier of [`public/${DOSSIER}`, 'brut/voix']) mkdirSync(dossier, { recursive: true });
 const attendre = (ms) => new Promise((suite) => setTimeout(suite, ms));
 
 /** Le son brut est gardé dans brut/, hors du dépôt : recommencer le découpage ne coûte pas une demande de plus. */
@@ -80,7 +80,7 @@ function decouper(pcm, textes) {
 }
 
 function ranger({ id, reponse, son: vrai }, pcm) {
-  const fichier = `public/voix/${id}.mp3`;
+  const fichier = `public/${DOSSIER}/${id}.mp3`;
   const blancs = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse';
   const voix = `[0]${blancs},${blancs},loudnorm=I=-16:TP=-1.5,aresample=24000`;
   // Un vrai son de la NASA vient après la voix, plus fort et sans autre retouche.
@@ -99,7 +99,7 @@ function ranger({ id, reponse, son: vrai }, pcm) {
 
 const aJour = ({ id, reponse }) => {
   try {
-    return readFileSync(`public/voix/${id}.mp3`).includes(reponse); // le texte dit est rangé dans le fichier
+    return readFileSync(`public/${DOSSIER}/${id}.mp3`).includes(reponse); // le texte dit est rangé dans le fichier
   } catch {
     return false; // pas encore enregistré
   }

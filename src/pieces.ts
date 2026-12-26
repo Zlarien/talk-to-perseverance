@@ -1,5 +1,7 @@
 // Les 17 pièces du rover, racontées à trois profondeurs. Chaque fait a été lu sur le site de la NASA, ou de celui qui a construit la pièce.
-// L'ordre compte : sur un téléphone, la vue éclatée ne nomme que les dix premières.
+// L'ordre compte : sur un téléphone, la vue éclatée ne nomme que les dix premières. L'anglais est dans anglais.ts.
+import { PIECES_EN, ROVER_EN, SITES_EN } from './anglais.ts';
+import { EN } from './langue.ts';
 
 export type Niveau = 'simple' | 'precis' | 'expert';
 /** Là où un fait est écrit : le nom du site, et la page. */
@@ -35,7 +37,7 @@ export interface Piece {
   sources: Source[];
 }
 
-export const PIECES: Piece[] = [
+const FRANCAISES: Piece[] = [
   {
     id: 'foreuse',
     nom: 'Foreuse',
@@ -299,17 +301,22 @@ export const PIECES: Piece[] = [
   },
 ];
 
+/** En anglais, seuls les mots changent. */
+const nommerSites = (sources: Source[]) => sources.map(([site, page]): Source => [SITES_EN[site] ?? site, page]);
+export const PIECES = EN ? FRANCAISES.map((p) => ({ ...p, ...PIECES_EN[p.id], sources: nommerSites(p.sources) })) : FRANCAISES;
+
 /** Pièces qui bougent ensemble : la tête en haut du mât, la main au bout du bras. */
 export const TETE = ['supercam', 'mastcamz', 'navcams', 'microphones'];
 export const MAIN = ['tourelle', 'foreuse', 'pixl', 'sherloc'];
 
-export const ROVER = {
+const PERSEVERANCE = {
   nom: 'Perseverance',
   simple: 'Je cherche les traces d’une vie très ancienne, au fond d’un lac disparu depuis longtemps.',
   fait: '3 m de long, 2,7 m de large, 2,2 m de haut, 1 025 kg. Arrivé sur Mars le 18 février 2021.',
   expert: 'Le cinquième rover de la NASA sur Mars. Il a roulé 45,22 km au 11 octobre 2026 : un record sur un autre monde.',
   sources: [COMPOSANTS, DOSSIER, ['NASA, le record', 'https://science.nasa.gov/blog/tracks-along-the-longest-drive-on-another-world/']] as Source[],
 };
+export const ROVER = EN ? { ...PERSEVERANCE, ...ROVER_EN, sources: nommerSites(PERSEVERANCE.sources) } : PERSEVERANCE;
 
 /** Le mot à écrire sur l'étiquette et en tête de fiche. */
 export const nommer = (piece: { nom: string; surnom?: string }, niveau: Niveau) => (niveau === 'simple' && piece.surnom) || piece.nom;
