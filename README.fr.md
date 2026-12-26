@@ -57,6 +57,8 @@ Débutant, curieux, expert. La même pièce est un « œil laser » pour le prem
 Il faut Node 22.18 ou plus récent.
 
 ```bash
+git clone https://github.com/Zlarien/talk-to-perseverance.git
+cd talk-to-perseverance
 npm install
 npm run dev
 ```

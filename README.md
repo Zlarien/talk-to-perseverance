@@ -57,6 +57,8 @@ Beginner, curious, expert. The same part is a "laser eye" to the first, "SuperCa
 Node 22.18 or later.
 
 ```bash
+git clone https://github.com/Zlarien/talk-to-perseverance.git
+cd talk-to-perseverance
 npm install
 npm run dev
 ```
