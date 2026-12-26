@@ -85,17 +85,26 @@ export async function creerReperes(pieces: PieceVivante[], niveau: Niveau) {
         r.largeur = largeur;
       }
     },
-    /** Les pièces dont on a touché la plaque, ou le point : il se voit même quand sa pièce est cachée. 3 pixels de marge, la moitié de ce qui sépare deux plaques. */
-    toucher(rayon: THREE.Raycaster, camera: THREE.Camera) {
+    /**
+     * Les plaques et les points sous le doigt, du plus près au plus loin. Un point se voit même quand sa pièce est cachée.
+     * `marge` : ce qu'on pardonne à un doigt, en pixels.
+     */
+    toucher(rayon: THREE.Raycaster, camera: THREE.Camera, marge: number) {
       const { x, y } = rayon.ray.at(1, vue).project(camera).multiplyScalar(0.5);
-      const vus = reperes.filter((r) => r.tout.visible);
-      const plaque = vus.find((r) => {
-        const loin = (x * innerWidth - r.x - r.dx) * r.cote;
-        return loin > -3 && loin < r.largeur + 3 && Math.abs(y * innerHeight - r.y - r.dy) < PLAQUE / 2 + 3;
-      });
-      const ecart = (r: (typeof reperes)[number]) => Math.hypot(x * innerWidth - r.x, y * innerHeight - r.y);
-      const [point] = vus.filter((r) => ecart(r) < POINT + 3).sort((a, b) => ecart(a) - ecart(b));
-      return { plaque: plaque?.piece.id, point: point?.piece.id };
+      return reperes
+        .filter((r) => r.tout.visible)
+        .flatMap((r) => {
+          const [dx, dy] = [x * innerWidth - r.x, y * innerHeight - r.y];
+          // Jusqu'au bord de la plaque : zéro quand on est dessus, donc elle passe avant un point qu'elle couvre.
+          const bordX = Math.max(0, Math.abs(dx - r.dx - (r.cote * r.largeur) / 2) - r.largeur / 2);
+          const bordY = Math.max(0, Math.abs(dy - r.dy) - PLAQUE / 2);
+          return [
+            { id: r.piece.id, plaque: true, loin: Math.hypot(bordX, bordY), permis: INTERLIGNE / 2 },
+            { id: r.piece.id, plaque: false, loin: Math.hypot(dx, dy), permis: POINT + 3 + marge / 4 },
+          ];
+        })
+        .filter((e) => e.loin < e.permis)
+        .sort((a, b) => a.loin - b.loin);
     },
     /** `ids` : les pièces à nommer. `k` : la part du chemin parcourue à cette image, pour que les plaques glissent. `cache` : la largeur prise à droite par le cartouche, en pixels. */
     suivre(camera: THREE.PerspectiveCamera, ids: string[], k: number, cache: number) {

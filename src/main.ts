@@ -316,9 +316,10 @@ $('qui').onclick = () => geste('presenter_auteur', {});
 
 /** `marge` : ce qu'on pardonne à un doigt, en pixels. */
 function toucher(rayon: THREE.Raycaster, marge = 28) {
-  const { plaque, point } = reperes.toucher(rayon, camera);
+  const etiquettes = reperes.toucher(rayon, camera, marge);
   const pixel = 2 / (camera.projectionMatrix.elements[5] * innerHeight); // vu à un mètre
-  const touchees = plaque ? [plaque] : [...(point ? [point] : []), ...rover.toucher(rayon, marge * pixel)];
+  const touchees = etiquettes.map((e) => e.id);
+  if (!etiquettes.some((e) => e.plaque)) touchees.push(...rover.toucher(rayon, marge * pixel));
   if (parcours.enJeu) return parcours.essayer(touchees);
   const [piece] = touchees;
   if (piece && piece !== rover.montree) geste('montrer_piece', { piece });
