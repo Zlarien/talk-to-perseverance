@@ -68,7 +68,7 @@ export const PIECES: Piece[] = [
     ecart: [0, 0, 0],
     accroche: [-1.06, 0.26, 1.09],
     simple: 'Mes roues m’emmènent d’un rocher à l’autre. Leurs reliefs accrochent le sable et les cailloux, comme des semelles de randonnée.',
-    fait: 'Six roues en aluminium, chacune avec son moteur. Elles font 52,5 cm de diamètre et portent 48 crampons. Les quatre roues d’angle pivotent sur 360 degrés.',
+    fait: 'Six roues en aluminium, chacune avec son moteur. Elles font 52,5 cm de diamètre et portent 48 crampons. Les quatre roues d’angle se braquent aussi : le rover peut faire un tour complet sur place.',
     expert: 'Chaque roue est usinée dans un bloc d’aluminium, avec des rayons courbes en titane qui font ressort. Un tour sans patiner : 1,65 m. Vitesse maximale sur sol dur et plat : 152 m par heure, pour moins de 200 watts.',
     origine: 'Redessinées pour cette mission : plus grandes, plus étroites et plus épaisses que celles de Curiosity, le rover d’avant.',
     sources: [COMPOSANTS, ['JPL, les roues', 'https://www.jpl.nasa.gov/news/nasas-perseverance-mars-rover-gets-its-wheels-and-air-brakes/']],
@@ -177,7 +177,7 @@ export const PIECES: Piece[] = [
     indice: 'Ce qui zoome sur les rochers, au loin.',
     sources: [
       INSTRUMENTS,
-      ['Université de l’Arizona', 'https://mastcamz.asu.edu/cameras/tech-specs'],
+      ['Université d’État de l’Arizona', 'https://mastcamz.asu.edu/cameras/tech-specs'],
       ['Bibliothèque du Congrès', 'https://blogs.loc.gov/loc/2018/01/technology-at-the-library-long-hidden-text-is-uncovered-in-alexander-hamilton-letter/'],
     ],
   },
