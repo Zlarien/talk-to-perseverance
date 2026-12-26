@@ -88,7 +88,7 @@ function ouvrirRendu() {
   try {
     return new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('scene'), alpha: true, antialias: true });
   } catch (e) {
-    consigne('Ton navigateur n’affiche pas la 3D. Essaie avec Chrome, Edge ou Firefox, à jour.');
+    consigne('Ton navigateur n’affiche pas la 3D. Essaie avec Chrome, Edge, Firefox ou Safari, à jour.');
     throw e;
   }
 }
@@ -176,7 +176,7 @@ const [decor, rover] = await Promise.all([
   }),
   chargerRover((ratio) => consigne(`Chargement du rover${ratio ? `, ${Math.round(ratio * 100)} %` : ''}`)),
 ]).catch((e) => {
-  consigne('Le rover n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.');
+  consigne('Le rover n’a pas pu se charger. Vérifie ta connexion et recharge la page, ou ouvre-la dans Chrome ou Safari.');
   throw e;
 });
 
@@ -535,12 +535,13 @@ function poserSurIphone() {
   consigne('Le rover s’ouvre dans l’outil d’Apple. Si rien ne vient, ouvre cette page dans Safari.', 10);
 }
 
-/** La fenêtre par-dessus la page. `faire` : ce que lance « C'est parti ». */
-function ouvrirFenetre(titre: string, texte: string, faire?: () => void) {
+/** La fenêtre par-dessus la page. `faire` : ce que lance son second bouton. */
+function ouvrirFenetre(titre: string, texte: string, faire?: () => void, bouton = 'C’est parti') {
   ecrire('poser-titre', titre);
   ecrire('poser-texte', texte);
   $('qr').replaceChildren();
   $('ouvrir').hidden = !faire;
+  $('ouvrir').textContent = bouton;
   $('ouvrir').onclick = () => {
     $<HTMLDialogElement>('poser').close();
     faire?.();
@@ -557,9 +558,16 @@ function prevenir(cle: string, titre: string, texte: string, faire: () => void) 
   });
 }
 
-/** Sans réalité augmentée ici : dit où elle marche. Sur un ordinateur, avec un code à scanner. */
+/** Sans réalité augmentée ici : dit où elle marche. Sur un ordinateur, avec un code à scanner. Sur un téléphone, avec l'adresse à copier : LinkedIn, par exemple, ouvre les liens dans un navigateur à lui. */
 async function expliquer() {
-  const uqr = !local && !android && !iphone && (await import('uqr'));
+  const telephone = !local && (android || iphone);
+  const uqr = !local && !telephone && (await import('uqr'));
+  const cible = android ? 'Chrome' : 'Safari';
+  const copier = () =>
+    void navigator.clipboard.writeText(location.href).then(
+      () => consigne(`L’adresse est copiée. Colle-la dans ${cible}.`, 10),
+      () => consigne(`Dans ${cible}, écris ${location.host}`, 30),
+    );
   ouvrirFenetre(
     POSER,
     local
@@ -569,6 +577,8 @@ async function expliquer() {
         : iphone
           ? 'Ouvre cette page dans Safari : c’est lui qui pose le rover chez toi.'
           : 'Scanne ce code avec ton téléphone. Ouvre la page dans Chrome sur Android, dans Safari sur iPhone.',
+    telephone ? copier : undefined,
+    'Copier l’adresse',
   );
   if (uqr) $('qr').innerHTML = uqr.renderSVG(location.origin + location.pathname + (code && `#code=${code}`), { border: 0 });
 }

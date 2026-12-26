@@ -186,7 +186,7 @@ export function creerParcours({ voix, rover, agir, nom, poser, feter }: Options)
   async function defier(secondes: number, difficile: boolean) {
     const url = `${location.origin}/?defi=${secondes}${difficile ? '&dur' : ''}`;
     const text = `J’ai remonté le rover Perseverance en ${duree(secondes)}. Fais mieux.`;
-    if (navigator.share) return navigator.share({ text, url }).catch(() => {}); // tu as changé d'avis
+    if (navigator.share && (await navigator.share({ text, url }).then(() => true, (e) => e.name === 'AbortError'))) return; // envoyé, ou tu as changé d'avis
     await navigator.clipboard.writeText(`${text} ${url}`).then(
       () => ecrire('panneau-mot', 'Le lien du défi est copié. Colle-le où tu veux.'),
       () => ecrire('panneau-mot', url),
