@@ -131,6 +131,11 @@ footer ::selection {
   background: var(--crepuscule);
 }
 
+/* Au clavier, en remontant la page : le lien visé s'arrête sous le dessin, pas derrière */
+#plan a {
+  scroll-margin-top: 55svh;
+}
+
 #niveaux {
   background: var(--plaque);
   color: var(--encre);
@@ -143,6 +148,7 @@ footer ::selection {
   max-width: 100%;
   aspect-ratio: 1180 / 1120;
   container-type: inline-size;
+  pointer-events: none; /* il déborde sans qu'on le voie, et prenait les touchers des liens au-dessus de lui */
 }
 
 #rover {
